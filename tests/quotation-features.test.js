@@ -302,6 +302,23 @@ test("sends structured refinement through the same-origin proxy without a browse
   assert.equal(refined.notes, "Maintenance added.");
 });
 
+test("includes a bounded API error detail in rejected generation messages", async () => {
+  const generator = new GeminiQuoteGenerator({
+    responseAdapter: new GeminiResponseAdapter(),
+    fetchImpl: async () => new Response(JSON.stringify({
+      error: { message: "Invalid response schema" }
+    }), { status: 400 })
+  });
+
+  await assert.rejects(
+    generator.generate({
+      profession: "Software Developer",
+      description: "A school website"
+    }),
+    /AI request rejected: Invalid response schema/
+  );
+});
+
 test("leaves the quote untouched when AI refinement fails", async () => {
   const original = new Quotation({
     items: [{ item: "Website", desc: "School site", qty: 1, price: 1000000 }]

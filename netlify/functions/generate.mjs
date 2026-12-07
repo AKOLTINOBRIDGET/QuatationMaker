@@ -98,7 +98,14 @@ export default async function generate(request) {
 
   try {
     const upstream = await callGemini(parsed.body, apiKey);
-    return new Response(await upstream.text(), {
+    const responseBody = await upstream.text();
+    if (!upstream.ok && !responseBody.trim()) {
+      return jsonResponse({
+        error: "Gemini returned an empty error response",
+        upstreamStatus: upstream.status
+      }, upstream.status);
+    }
+    return new Response(responseBody, {
       status: upstream.status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
     });

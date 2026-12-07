@@ -224,7 +224,7 @@ export class GeminiQuoteGenerator extends QuoteGenerator {
       body: JSON.stringify(payload),
       signal
     });
-    if (!response.ok) throw this.httpError(response.status);
+    if (!response.ok) throw await this.httpError(response);
     try {
       return await response.json();
     } catch {
@@ -313,11 +313,30 @@ export class GeminiQuoteGenerator extends QuoteGenerator {
     ].join(" ");
   }
 
-  httpError(status) {
-    if (status === CONFIG.HTTP_STATUS.notFound) return new QuoteGenerationError("model");
-    if (status === CONFIG.HTTP_STATUS.tooManyRequests) return new QuoteGenerationError("rate");
-    if (status === 400 || status === 413) return new QuoteGenerationError("request");
-    return new QuoteGenerationError("server");
+  async httpError(response) {
+    const detail = await this.readErrorDetail(response);
+    if (response.status === CONFIG.HTTP_STATUS.notFound) {
+      return new QuoteGenerationError("model", detail);
+    }
+    if (response.status === CONFIG.HTTP_STATUS.tooManyRequests) {
+      return new QuoteGenerationError("rate", detail);
+    }
+    if (response.status === 400 || response.status === 413) {
+      return new QuoteGenerationError("request", detail);
+    }
+    return new QuoteGenerationError("server", detail);
+  }
+
+  async readErrorDetail(response) {
+    const text = await response.text();
+    if (!text.trim()) return "The server returned an empty error response.";
+    try {
+      const body = JSON.parse(text);
+      const message = typeof body.error === "string" ? body.error : body.error?.message;
+      return typeof message === "string" ? message.slice(0, 250) : `HTTP ${response.status}`;
+    } catch {
+      return text.slice(0, 250);
+    }
   }
 
   classifyError(error) {

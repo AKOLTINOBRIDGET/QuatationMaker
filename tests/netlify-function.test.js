@@ -93,6 +93,27 @@ test("keeps the Gemini key server-side and caps output tokens", async () => {
   }
 });
 
+test("returns a JSON diagnostic when Gemini sends an empty error body", async () => {
+  const restore = setEnvironment({
+    ALLOWED_ORIGINS: "http://localhost:8888",
+    GEMINI_API_KEY: "server-test-key",
+    URL: ""
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, { status: 400 });
+  try {
+    const response = await generate(makeRequest(requestBody));
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: "Gemini returned an empty error response",
+      upstreamStatus: 400
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    restore();
+  }
+});
+
 test("maps missing server keys to an explicit configuration error", async () => {
   const restore = setEnvironment({
     ALLOWED_ORIGINS: "http://localhost:8888",

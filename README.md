@@ -93,6 +93,7 @@ The Function at [`netlify/functions/generate.mjs`](netlify/functions/generate.mj
 - Initial generation falls back to the demo quotation on network, model, rate-limit, or invalid-response errors.
 - Refinement and budget-fit errors are shown to the user; they do not overwrite the current quote.
 - A `429` response is shown as **Rate limited**. Server and network failures are shown as **Server busy**.
+- Provider error details are shown when available; empty upstream error bodies are replaced with a JSON diagnostic and the upstream status.
 
 The origin check, body limit, and token cap are safeguards, not full rate limiting. An HTTP `Origin` header can be forged by non-browser clients. Before making the endpoint public, add a shared rate limiter backed by an atomic store or a gateway/WAF rule, and configure a Gemini quota or budget alert. A process-local counter is not reliable across serverless instances.
 
