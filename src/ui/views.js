@@ -19,11 +19,31 @@ export class FormView {
   constructor() {
     Object.assign(this, {
       business: byId("business-name"),
+      businessPhone: byId("business-phone"),
+      businessEmail: byId("business-email"),
+      businessTin: byId("business-tin"),
       client: byId("client-name"),
+      clientPhone: byId("client-phone"),
+      clientEmail: byId("client-email"),
       description: byId("job-description"),
       profession: byId("profession"),
-      vat: byId("vat-toggle")
+      vat: byId("vat-toggle"),
+      withholding: byId("withholding-toggle"),
+      validUntil: byId("valid-until"),
+      balanceDueDate: byId("balance-due-date"),
+      depositPercent: byId("deposit-percent"),
+      paymentTerms: byId("payment-terms"),
+      timeline: byId("timeline"),
+      exclusions: byId("exclusions"),
+      assumptions: byId("assumptions"),
+      termsAndConditions: byId("terms-and-conditions")
     });
+    this.fields = [
+      this.business, this.businessPhone, this.businessEmail, this.businessTin,
+      this.client, this.clientPhone, this.clientEmail, this.description,
+      this.validUntil, this.balanceDueDate, this.depositPercent, this.paymentTerms, this.timeline,
+      this.exclusions, this.assumptions, this.termsAndConditions
+    ];
   }
 
   initializeProfessions() {
@@ -38,18 +58,62 @@ export class FormView {
   readRequest() {
     return {
       businessName: this.business.value.trim(),
+      businessPhone: this.businessPhone.value.trim(),
+      businessEmail: this.businessEmail.value.trim(),
+      businessTin: this.businessTin.value.trim(),
       clientName: this.client.value.trim(),
+      clientPhone: this.clientPhone.value.trim(),
+      clientEmail: this.clientEmail.value.trim(),
       description: this.description.value.trim(),
-      profession: this.profession.value
+      profession: this.profession.value,
+      validUntil: this.validUntil.value,
+      balanceDueDate: this.balanceDueDate.value,
+      depositPercent: Math.min(100, Math.max(0, Number(this.depositPercent.value) || 0)),
+      paymentTerms: this.paymentTerms.value.trim(),
+      timeline: this.timeline.value.trim(),
+      exclusions: this.readList(this.exclusions),
+      assumptions: this.readList(this.assumptions),
+      termsAndConditions: this.termsAndConditions.value.trim(),
+      withholdingEnabled: this.withholding.checked
     };
+  }
+
+  readList(field) {
+    return field.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
   }
 
   populate(quote) {
     this.business.value = quote.businessName;
+    this.businessPhone.value = quote.businessPhone;
+    this.businessEmail.value = quote.businessEmail;
+    this.businessTin.value = quote.businessTin;
     this.client.value = quote.clientName;
+    this.clientPhone.value = quote.clientPhone;
+    this.clientEmail.value = quote.clientEmail;
     this.description.value = quote.description;
     this.profession.value = quote.profession;
     this.vat.checked = quote.taxPolicyId !== CONFIG.TAX_POLICY_IDS.none;
+    this.withholding.checked = quote.withholdingEnabled;
+    this.validUntil.value = quote.validUntil;
+    this.balanceDueDate.value = quote.balanceDueDate;
+    this.depositPercent.value = String(quote.depositPercent);
+    this.paymentTerms.value = quote.paymentTerms;
+    this.timeline.value = quote.timeline;
+    this.exclusions.value = quote.exclusions.join("\n");
+    this.assumptions.value = quote.assumptions.join("\n");
+    this.termsAndConditions.value = quote.termsAndConditions;
+    this.renderProfessionConsiderations();
+  }
+
+  renderProfessionConsiderations() {
+    const list = byId("profession-checklist");
+    const suggestions = CONFIG.PROFESSION_CONSIDERATIONS[this.profession.value] ||
+      CONFIG.PROFESSION_CONSIDERATIONS.Other;
+    list.replaceChildren(...suggestions.map((suggestion) => {
+      const item = document.createElement("li");
+      item.textContent = suggestion;
+      return item;
+    }));
   }
 }
 
@@ -100,7 +164,26 @@ export class ItemsEditorView {
     ];
     definitions.forEach(([field, label, type]) =>
       fields.append(this.createInput(field, label, type, item[field], index)));
+    fields.append(this.createTypeSelect(item.type, index));
     return fields;
+  }
+
+  createTypeSelect(value, index) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Cost frequency");
+    select.dataset.index = index;
+    select.dataset.field = "type";
+    [
+      [CONFIG.ITEM_TYPES.oneTime, "One-time"],
+      [CONFIG.ITEM_TYPES.recurring, "Recurring"]
+    ].forEach(([type, label]) => {
+      const option = document.createElement("option");
+      option.value = type;
+      option.textContent = label;
+      select.append(option);
+    });
+    select.value = value;
+    return select;
   }
 
   createInput(field, label, type, value, index) {
@@ -136,29 +219,82 @@ export class PreviewView {
 
   render(quote) {
     const totals = this.calculator.calculate(quote);
-    byId("preview-business").textContent = quote.businessName || "Your Business Name";
-    byId("preview-client").textContent = quote.clientName || "Client name";
-    byId("preview-number").textContent = quoteNumberLabel(quote.quoteNumber);
-    byId("preview-date").textContent = new Intl.DateTimeFormat("en-UG", {
-      year: "numeric", month: "long", day: "numeric"
-    }).format(new Date());
+    this.renderHeader(quote);
     this.renderTotals(totals);
     this.renderItems(quote.items);
+    this.renderTerms(quote);
+  }
+
+  renderHeader(quote) {
+    const businessContact = byId("preview-business-contact");
+    const clientContact = byId("preview-client-contact");
+    byId("preview-business").textContent = quote.businessName || "Your Business Name";
+    businessContact.textContent = this.joinContact([
+      quote.businessPhone, quote.businessEmail, quote.businessTin && `TIN ${quote.businessTin}`
+    ]);
+    businessContact.hidden = !businessContact.textContent;
+    byId("preview-client").textContent = quote.clientName || "Client name";
+    clientContact.textContent = this.joinContact([quote.clientPhone, quote.clientEmail]);
+    clientContact.hidden = !clientContact.textContent;
+    byId("preview-number").textContent = quoteNumberLabel(quote.quoteNumber);
+    byId("preview-date").textContent = this.formatDate(quote.quoteDate);
+    byId("preview-valid-until").textContent = this.formatDate(quote.validUntil);
+    const balanceDate = byId("preview-balance-date");
+    balanceDate.textContent = quote.balanceDueDate
+      ? `Balance due by ${this.formatDate(quote.balanceDueDate)}`
+      : "";
+    balanceDate.hidden = !quote.balanceDueDate;
+    byId("preview-timeline").textContent = quote.timeline || "To be agreed";
+  }
+
+  renderTerms(quote) {
     byId("preview-notes").textContent = quote.notes || CONFIG.DEFAULT_NOTES;
+    byId("preview-payment-terms").textContent = quote.paymentTerms || "To be agreed";
+    byId("preview-terms").textContent = quote.termsAndConditions || "To be agreed";
+    this.renderList("preview-exclusions", quote.exclusions);
+    this.renderList("preview-assumptions", quote.assumptions);
+    byId("wht-disclaimer").hidden = !quote.withholdingEnabled;
   }
 
   renderTotals(totals) {
+    byId("preview-one-time").textContent = formatMoney(totals.oneTimeSubtotal);
+    byId("preview-recurring").textContent = formatMoney(totals.recurringSubtotal);
     byId("preview-subtotal").textContent = formatMoney(totals.subtotal);
     byId("preview-vat").textContent = formatMoney(totals.tax);
     byId("preview-total").textContent = formatMoney(totals.total);
+    byId("preview-withholding").textContent = `− ${formatMoney(totals.withholding)}`;
+    byId("preview-net-payable").textContent = formatMoney(totals.netPayable);
+    byId("preview-deposit").textContent = formatMoney(totals.deposit);
+    byId("preview-balance").textContent = formatMoney(totals.balance);
+    byId("preview-deposit-label").textContent = `Deposit (${totals.depositPercent}%)`;
     byId("vat-row").firstElementChild.textContent = totals.taxLabel;
     byId("vat-row").hidden = !totals.taxEnabled;
+    byId("withholding-row").hidden = !totals.withholding;
+    byId("net-payable-row").hidden = !totals.withholding;
   }
 
   renderItems(items) {
     const tbody = byId("preview-items");
-    tbody.replaceChildren(...items.filter((item) => item.included).map((item) => this.createRow(item)));
+    const included = items.filter((item) => item.included);
+    tbody.replaceChildren();
+    [CONFIG.ITEM_TYPES.oneTime, CONFIG.ITEM_TYPES.recurring].forEach((type) => {
+      const group = included.filter((item) => item.type === type);
+      if (!group.length) return;
+      tbody.append(this.createGroupHeading(type));
+      group.forEach((item) => tbody.append(this.createRow(item)));
+    });
     if (!tbody.children.length) this.renderEmptyRow(tbody);
+  }
+
+  createGroupHeading(type) {
+    const row = document.createElement("tr");
+    row.className = "item-group-heading";
+    const cell = this.cell("", type === CONFIG.ITEM_TYPES.recurring
+      ? "Recurring costs (per stated period)"
+      : "One-time costs");
+    cell.colSpan = 5;
+    row.append(cell);
+    return row;
   }
 
   createRow(item) {
@@ -187,6 +323,28 @@ export class PreviewView {
     cell.style.textAlign = "center";
     row.append(cell);
     tbody.append(row);
+  }
+
+  joinContact(values) {
+    return values.filter(Boolean).join(" · ");
+  }
+
+  formatDate(value) {
+    if (!value) return "—";
+    const date = new Date(`${value}T12:00:00`);
+    return new Intl.DateTimeFormat("en-UG", {
+      year: "numeric", month: "long", day: "numeric"
+    }).format(date);
+  }
+
+  renderList(id, values) {
+    const list = byId(id);
+    list.replaceChildren(...values.map((value) => {
+      const item = document.createElement("li");
+      item.textContent = value;
+      return item;
+    }));
+    list.closest(".paper-terms").hidden = values.length === 0;
   }
 }
 

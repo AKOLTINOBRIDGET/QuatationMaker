@@ -50,17 +50,18 @@ export class AppController {
     byId("generate-button").addEventListener("click", () => this.generate());
     byId("add-item-button").addEventListener("click", () => this.addItem());
     byId("item-list").addEventListener("input", (event) => this.updateItem(event));
-    byId("item-list").addEventListener("change", (event) => this.updateIncluded(event));
+    byId("item-list").addEventListener("change", (event) => this.handleItemChange(event));
     byId("item-list").addEventListener("click", (event) => this.deleteItem(event));
     this.bindFormEvents();
     this.bindActionEvents();
   }
 
   bindFormEvents() {
-    [this.form.business, this.form.client, this.form.description].forEach((input) =>
+    this.form.fields.forEach((input) =>
       input.addEventListener("input", () => this.updateForm()));
     this.form.profession.addEventListener("change", () => this.updateForm());
     this.form.vat.addEventListener("change", () => this.updateForm());
+    this.form.withholding.addEventListener("change", () => this.updateForm());
   }
 
   bindActionEvents() {
@@ -78,7 +79,13 @@ export class AppController {
       ? CONFIG.TAX_POLICY_IDS.vat
       : CONFIG.TAX_POLICY_IDS.none;
     const quote = { ...this.store.getState(), ...this.form.readRequest(), taxPolicyId };
+    this.form.renderProfessionConsiderations();
     this.store.dispatch(quote, { previewOnly: true });
+  }
+
+  handleItemChange(event) {
+    if (event.target.dataset.field === "included") return this.updateIncluded(event);
+    this.updateItem(event);
   }
 
   updateItem(event) {
@@ -167,6 +174,9 @@ export class AppController {
     try {
       const quote = new Quotation({
         businessName: this.store.getState().businessName,
+        businessPhone: this.store.getState().businessPhone,
+        businessEmail: this.store.getState().businessEmail,
+        businessTin: this.store.getState().businessTin,
         profession: this.store.getState().profession,
         quoteNumber: this.nextQuoteNumber()
       });
@@ -235,8 +245,9 @@ export class AppController {
     try {
       const quote = this.service.loadQuote(id);
       if (!quote) throw new Error("Saved quotation not found.");
-      this.store.dispatch(quote);
-      this.form.populate(quote);
+      const loaded = new Quotation(quote);
+      this.store.dispatch(loaded);
+      this.form.populate(loaded);
       this.setActiveStep(2);
       this.toast.show("Saved quotation loaded.", "success");
     } catch (error) {

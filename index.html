@@ -63,6 +63,67 @@
                 <select id="profession"></select>
               </div>
             </div>
+            <div class="profession-checklist">
+              <p>Often-forgotten costs to consider</p>
+              <ul id="profession-checklist"></ul>
+            </div>
+            <details class="quote-details">
+              <summary>Business, client and quotation details</summary>
+              <div class="form-grid quote-details-grid">
+                <div class="field">
+                  <label for="business-phone">Business phone</label>
+                  <input id="business-phone" type="tel" maxlength="120" placeholder="+256 ...">
+                </div>
+                <div class="field">
+                  <label for="business-email">Business email</label>
+                  <input id="business-email" type="email" maxlength="120" placeholder="you@example.com">
+                </div>
+                <div class="field">
+                  <label for="business-tin">Business TIN (optional)</label>
+                  <input id="business-tin" type="text" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="client-phone">Client phone</label>
+                  <input id="client-phone" type="tel" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="client-email">Client email</label>
+                  <input id="client-email" type="email" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="valid-until">Quotation valid until</label>
+                  <input id="valid-until" type="date">
+                </div>
+                <div class="field">
+                  <label for="balance-due-date">Balance due date (optional)</label>
+                  <input id="balance-due-date" type="date">
+                </div>
+                <div class="field">
+                  <label for="deposit-percent">Deposit (%)</label>
+                  <input id="deposit-percent" type="number" min="0" max="100" step="1">
+                </div>
+                <div class="field">
+                  <label for="timeline">Estimated timeline</label>
+                  <input id="timeline" type="text" maxlength="1000" placeholder="e.g. 6 weeks">
+                </div>
+                <div class="field full-width">
+                  <label for="payment-terms">Payment terms</label>
+                  <input id="payment-terms" type="text" maxlength="1000">
+                </div>
+                <div class="field full-width">
+                  <label for="exclusions">Not included (one per line)</label>
+                  <textarea id="exclusions" rows="2"></textarea>
+                </div>
+                <div class="field full-width">
+                  <label for="assumptions">Assumptions (one per line)</label>
+                  <textarea id="assumptions" rows="2"></textarea>
+                </div>
+                <div class="field full-width">
+                  <label for="terms-and-conditions">Terms and change policy</label>
+                  <textarea id="terms-and-conditions" rows="2" maxlength="1000"></textarea>
+                </div>
+              </div>
+            </details>
             <button class="generate-button" id="generate-button" type="button">
               <span aria-hidden="true">✦</span> Generate quotation with AI
             </button>
@@ -79,8 +140,12 @@
             <div class="item-list" id="item-list"></div>
             <div class="items-footer">
               <button class="secondary-button" id="add-item-button" type="button">＋ Add custom item</button>
-              <label class="vat-toggle" for="vat-toggle"><input id="vat-toggle" type="checkbox"> Add VAT (18%)</label>
+              <div class="tax-toggles">
+                <label class="vat-toggle" for="vat-toggle"><input id="vat-toggle" type="checkbox"> Add VAT (18%)</label>
+                <label class="vat-toggle" for="withholding-toggle"><input id="withholding-toggle" type="checkbox"> Estimate 6% WHT</label>
+              </div>
             </div>
+            <p class="tax-note">VAT is off by default; apply it only when appropriate for your business. WHT is an estimate.</p>
           </section>
         </div>
 
@@ -88,7 +153,11 @@
           <div class="paper-toolbar"><h2>Live preview</h2><span>A4 · Updates as you edit</span></div>
           <article class="paper" id="quotation-paper" aria-label="Quotation preview">
             <header class="paper-header">
-              <div class="paper-business"><h3 id="preview-business"></h3><p>Professional quotation</p></div>
+              <div class="paper-business">
+                <h3 id="preview-business"></h3>
+                <p id="preview-business-contact" class="paper-contact"></p>
+                <p>Professional quotation</p>
+              </div>
               <div>
                 <div class="paper-label">QUOTATION</div>
                 <div class="paper-number" id="preview-number"></div>
@@ -98,10 +167,15 @@
               <div>
                 <div class="paper-meta-label">Prepared for</div>
                 <div class="paper-meta-value" id="preview-client"></div>
+                <div class="paper-contact" id="preview-client-contact"></div>
               </div>
               <div>
                 <div class="paper-meta-label">Date issued</div>
                 <div class="paper-meta-date" id="preview-date"></div>
+                <div class="paper-meta-label validity-label">Valid until</div>
+                <div class="paper-meta-date" id="preview-valid-until"></div>
+                <div class="paper-meta-label validity-label">Estimated timeline</div>
+                <div class="paper-meta-date" id="preview-timeline"></div>
               </div>
             </div>
             <table class="quote-table">
@@ -117,14 +191,49 @@
               <tbody id="preview-items"></tbody>
             </table>
             <div class="totals">
+              <div class="total-row"><span>One-time costs</span><span id="preview-one-time"></span></div>
+              <div class="total-row"><span>Recurring costs (per period)</span><span id="preview-recurring"></span></div>
               <div class="total-row"><span>Subtotal</span><span id="preview-subtotal"></span></div>
               <div class="total-row" id="vat-row"><span>VAT (18%)</span><span id="preview-vat"></span></div>
               <div class="total-row grand-total"><span>Total (UGX)</span><span id="preview-total"></span></div>
+              <div class="total-row" id="withholding-row"><span>Estimated WHT (6% of subtotal)</span><span id="preview-withholding"></span></div>
+              <div class="total-row grand-total" id="net-payable-row"><span>Estimated net payable</span><span id="preview-net-payable"></span></div>
+              <div class="total-row"><span id="preview-deposit-label">Deposit</span><span id="preview-deposit"></span></div>
+              <div class="total-row"><span>Balance</span><span id="preview-balance"></span></div>
             </div>
-            <div class="paper-notes">
-              <strong>Notes &amp; terms</strong>
+            <p class="totals-note">Total includes the first stated billing period for recurring items; future renewals are not included.</p>
+            <p class="paper-disclaimer" id="wht-disclaimer" hidden>WHT is estimated at 6% of the subtotal before VAT. Actual applicability and calculation base can differ; confirm with your client or tax adviser.</p>
+            <section class="paper-terms">
+              <strong>Payment terms</strong>
+              <p id="preview-payment-terms"></p>
+              <p id="preview-balance-date" hidden></p>
+            </section>
+            <section class="paper-terms" id="preview-exclusions-block">
+              <strong>Scope exclusions</strong>
+              <ul id="preview-exclusions"></ul>
+            </section>
+            <section class="paper-terms" id="preview-assumptions-block">
+              <strong>Client assumptions</strong>
+              <ul id="preview-assumptions"></ul>
+            </section>
+            <section class="paper-terms">
+              <strong>Terms and change policy</strong>
+              <p id="preview-terms"></p>
+            </section>
+            <section class="paper-terms">
+              <strong>Additional notes</strong>
               <p id="preview-notes"></p>
-            </div>
+            </section>
+            <p class="efris-note">This quotation is not a tax invoice. VAT-registered businesses should issue any required EFRIS e-invoice separately.</p>
+            <section class="acceptance">
+              <strong>Acceptance</strong>
+              <p>By signing below, the client accepts this quotation and its stated scope and terms.</p>
+              <div class="signature-grid">
+                <div><span>Client name</span><i></i></div>
+                <div><span>Signature</span><i></i></div>
+                <div><span>Date</span><i></i></div>
+              </div>
+            </section>
           </article>
           <div class="paper-actions">
             <button class="primary-button" id="print-button" type="button">Print / Save as PDF</button>

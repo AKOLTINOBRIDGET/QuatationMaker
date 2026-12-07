@@ -88,6 +88,16 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
 .field textarea::placeholder, .field input::placeholder { color: #a4afbf; }
 .description-field { margin-bottom: 15px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.profession-checklist {
+  margin-top: 13px; padding: 11px 13px; border-radius: 8px; background: #f5f8fc;
+  color: #64728a; font-size: 10px; line-height: 1.55;
+}
+.profession-checklist p { margin: 0 0 5px; color: #405675; font-size: 10px; font-weight: 750; }
+.profession-checklist ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; margin: 0; padding-left: 16px; }
+.quote-details { margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf0f4; }
+.quote-details summary { color: #435673; font-size: 11px; font-weight: 750; cursor: pointer; }
+.quote-details-grid { margin-top: 14px; }
+.quote-details-grid .full-width { grid-column: 1 / -1; }
 .generate-button, .primary-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px;
   background: var(--blue); color: #fff; font-size: 12px; font-weight: 750; transition: background .15s, transform .15s;
@@ -109,12 +119,12 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
   padding: 13px; border: 1px solid #e8edf3; border-radius: 10px; background: #fcfdff;
 }
 .item-row input[type="checkbox"] { width: 15px; height: 15px; margin: 4px 0 0; accent-color: var(--blue); }
-.item-fields { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(130px, 1.7fr) 66px 120px; gap: 8px; }
-.item-fields input {
+.item-fields { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.7fr) minmax(42px, .5fr) minmax(70px, 1fr) minmax(80px, 1fr); gap: 6px; }
+.item-fields input, .item-fields select {
   width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid #e4e9f0; border-radius: 6px;
   background: #fff; color: #30425e; font-size: 10px; outline: none;
 }
-.item-fields input:focus { border-color: #91a7c7; }
+.item-fields input:focus, .item-fields select:focus { border-color: #91a7c7; }
 .item-fields input::placeholder { color: #a0abba; }
 .item-fields .item-name { font-weight: 750; }
 .delete-button {
@@ -124,6 +134,8 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
 .delete-button:hover { background: #fff0ee; color: #be5144; }
 .empty-items { padding: 22px 10px; color: #8793a6; font-size: 12px; text-align: center; }
 .items-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 15px; }
+.tax-toggles { display: flex; flex-wrap: wrap; justify-content: end; gap: 11px; }
+.tax-note { margin: 8px 0 0; color: #78859a; font-size: 9px; line-height: 1.45; text-align: right; }
 .secondary-button {
   min-height: 35px; padding: 0 11px; border: 1px solid #dfe6ef; border-radius: 7px; background: #fff;
   color: #3f5473; font-size: 11px; font-weight: 700;
@@ -142,15 +154,19 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
 .paper-business { max-width: 60%; }
 .paper-business h3 { margin: 0 0 5px; color: var(--blue); font-size: 17px; font-weight: 850; overflow-wrap: anywhere; }
 .paper-business p { margin: 0; color: #8994a5; font-size: 10px; }
+.paper-business .paper-contact { margin: 0 0 4px; color: #52627c; font-size: 9px; overflow-wrap: anywhere; }
 .paper-label { color: var(--blue); font-size: 18px; font-weight: 850; letter-spacing: .4px; text-align: right; }
 .paper-number { margin-top: 5px; color: #75839a; font-size: 10px; text-align: right; }
 .paper-meta { display: flex; justify-content: space-between; gap: 18px; padding: 19px 0; }
 .paper-meta-label { margin-bottom: 5px; color: #95a0af; font-size: 9px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
 .paper-meta-value { color: #283b59; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
 .paper-meta-date { color: #52627c; font-size: 10px; text-align: right; }
+.validity-label { margin-top: 9px; }
+.paper-contact { color: #66748b; font-size: 9px; overflow-wrap: anywhere; }
 .quote-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .quote-table th { padding: 9px 5px; background: #f3f6fa; color: #65738a; font-size: 9px; font-weight: 800; text-align: left; }
 .quote-table td { padding: 10px 5px; border-bottom: 1px solid #edf0f4; color: #465672; font-size: 9px; vertical-align: top; overflow-wrap: anywhere; }
+.quote-table .item-group-heading td { padding-top: 12px; padding-bottom: 6px; border-bottom: 0; color: #183c72; font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .45px; }
 .quote-table th:first-child, .quote-table td:first-child { padding-left: 8px; }
 .quote-table .col-item { width: 23%; }
 .quote-table .col-desc { width: 34%; }
@@ -163,13 +179,23 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
 .totals { display: grid; gap: 9px; width: min(250px, 100%); margin: 18px 0 0 auto; }
 .total-row { display: flex; justify-content: space-between; gap: 10px; color: #62718a; font-size: 10px; }
 #vat-row[hidden] { display: none; }
+#withholding-row[hidden], #net-payable-row[hidden] { display: none; }
 .total-row.grand-total {
   margin-top: 2px; padding-top: 11px; border-top: 1px solid #dfe5ed; color: var(--blue);
   font-size: 14px; font-weight: 850;
 }
-.paper-notes { margin-top: 25px; padding-top: 13px; border-top: 1px solid #edf0f4; }
-.paper-notes strong { display: block; margin-bottom: 5px; color: #52627b; font-size: 9px; text-transform: uppercase; letter-spacing: .65px; }
-.paper-notes p { margin: 0; color: #758198; font-size: 9px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.totals-note { margin: 0; color: #8994a5; font-size: 8px; line-height: 1.45; text-align: right; }
+.paper-terms { margin-top: 15px; padding-top: 10px; border-top: 1px solid #edf0f4; }
+.paper-terms strong, .acceptance strong { display: block; margin-bottom: 5px; color: #52627b; font-size: 9px; text-transform: uppercase; letter-spacing: .55px; }
+.paper-terms p { margin: 0; color: #66748b; font-size: 9px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.paper-terms ul { margin: 0; padding-left: 15px; color: #66748b; font-size: 9px; line-height: 1.5; }
+.paper-terms ul + strong { margin-top: 10px; }
+.paper-disclaimer, .efris-note { margin: 10px 0 0; color: #7a6a55; font-size: 8px; line-height: 1.5; }
+.acceptance { margin-top: 17px; padding-top: 11px; border-top: 1px solid #dfe5ed; }
+.acceptance p { margin: 0 0 12px; color: #66748b; font-size: 8px; line-height: 1.5; }
+.signature-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; }
+.signature-grid div { display: grid; gap: 18px; color: #738098; font-size: 8px; }
+.signature-grid i { display: block; height: 1px; border-bottom: 1px solid #aeb8c6; }
 .paper-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
 .paper-actions .primary-button, .paper-actions .secondary-button { min-height: 39px; }
 .paper-actions .primary-button { grid-column: span 2; }
@@ -205,7 +231,7 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
   .workspace { grid-template-columns: minmax(0, 1fr) minmax(380px, .9fr); gap: 16px; }
   .form-card, .items-card { padding: 20px; }
   .paper { padding: 27px 24px; }
-  .item-fields { grid-template-columns: 1fr 1.4fr 56px 105px; }
+  .item-fields { grid-template-columns: 1fr 1.4fr 56px 105px 100px; }
 }
 
 @media (max-width: 780px) {
@@ -233,8 +259,11 @@ h1 { margin: 9px 0 8px; color: var(--ink); font-size: clamp(26px, 3.2vw, 37px); 
   .form-grid { gap: 9px; }
   .item-row { grid-template-columns: 17px minmax(0, 1fr) 25px; gap: 6px; padding: 10px 7px; }
   .item-fields { grid-template-columns: 1fr 1fr; gap: 6px; }
-  .item-fields input { font-size: 10px; }
+  .item-fields input, .item-fields select { font-size: 10px; }
   .delete-button { width: 24px; }
+  .profession-checklist ul { grid-template-columns: 1fr; }
+  .items-footer { align-items: start; flex-direction: column; }
+  .tax-toggles { justify-content: start; }
   .paper { padding: 21px 14px; }
   .paper-business h3 { font-size: 14px; }
   .paper-label { font-size: 15px; }

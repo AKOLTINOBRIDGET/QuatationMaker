@@ -34,6 +34,12 @@ This is demo-only: for production, route requests through a backend so the key i
 
 - Gemini-generated structured quotation suggestions with UGX prices
 - Four-item demo quote for offline walkthroughs
-- Editable line items, optional 18% VAT, and live A4 preview
+- Profession-specific reminders for commonly forgotten costs
+- Editable one-time and recurring items, with recurring costs totaled separately
+- Quote validity, payment terms, deposit calculation, exclusions, assumptions, and acceptance lines
+- Optional 18% VAT and estimated 6% withholding deduction, plus an EFRIS reminder
+- Live A4 preview with business/client contact details and scope terms
 - Local quotation history with incremental `QUO-001`, `QUO-002` references
 - Request timeout, JSON validation, and actionable API error messages
+
+Recurring totals include the first stated billing period only. Withholding is an estimate, not tax advice; confirm applicability and the calculation base with the client or a tax adviser. Currency selection, package comparisons, and sharing/export options are not part of this version.

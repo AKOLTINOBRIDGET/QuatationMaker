@@ -1,4 +1,4 @@
-import { Quotation } from "../domain/quotation.js";
+import { dateAfterDays, Quotation } from "../domain/quotation.js";
 
 /** Facade for quote generation, persistence, and history lookup. */
 export class QuoteService {
@@ -13,7 +13,14 @@ export class QuoteService {
       ...current,
       ...request,
       items: generated.items,
-      notes: generated.notes
+      notes: generated.notes,
+      exclusions: generated.exclusions,
+      assumptions: generated.assumptions,
+      timeline: generated.timeline,
+      paymentTerms: generated.paymentTerms,
+      validityDays: generated.validityDays,
+      depositPercent: generated.depositPercent,
+      validUntil: dateAfterDays(current.quoteDate, generated.validityDays)
     });
     this.store.dispatch(quote);
     return quote;

@@ -35,13 +35,44 @@ export class GeminiResponseAdapter {
   }
 
   validateQuotation(data) {
+    this.validateQuotationShape(data);
+    const items = data.items.map((item) => this.validateItem(item));
+    return new Quotation({
+      items,
+      notes: data.notes.slice(0, CONFIG.MAX_NOTES_CHARS),
+      exclusions: this.validateTextList(data.exclusions),
+      assumptions: this.validateTextList(data.assumptions),
+      timeline: data.timeline.slice(0, CONFIG.MAX_TERMS_CHARS),
+      paymentTerms: data.paymentTerms.slice(0, CONFIG.MAX_TERMS_CHARS),
+      validityDays: Math.min(
+        CONFIG.MAX_VALIDITY_DAYS,
+        Math.max(1, Math.round(Number(data.validityDays)))
+      ),
+      depositPercent: Math.min(100, Math.max(0, Math.round(Number(data.depositPercent))))
+    });
+  }
+
+  validateQuotationShape(data) {
     if (!data || !Array.isArray(data.items) ||
         data.items.length < CONFIG.MIN_ITEMS || data.items.length > CONFIG.MAX_ITEMS ||
-        typeof data.notes !== "string") {
+        typeof data.notes !== "string" ||
+        typeof data.timeline !== "string" ||
+        typeof data.paymentTerms !== "string" ||
+        !Number.isFinite(Number(data.validityDays)) ||
+        !Number.isFinite(Number(data.depositPercent)) ||
+        !Array.isArray(data.exclusions) ||
+        !Array.isArray(data.assumptions)) {
       throw new QuoteGenerationError("response");
     }
-    const items = data.items.map((item) => this.validateItem(item));
-    return new Quotation({ items, notes: data.notes.slice(0, CONFIG.MAX_NOTES_CHARS) });
+  }
+
+  validateTextList(values) {
+    if (values.some((value) => typeof value !== "string")) {
+      throw new QuoteGenerationError("response", "A scope list contains invalid text.");
+    }
+    return values.slice(0, CONFIG.MAX_LIST_ITEMS)
+      .map((value) => value.trim().slice(0, CONFIG.MAX_TERMS_CHARS))
+      .filter(Boolean);
   }
 
   validateItem(item) {
@@ -49,14 +80,16 @@ export class GeminiResponseAdapter {
     const price = Number(item?.price);
     if (typeof item?.item !== "string" || typeof item?.desc !== "string" ||
         !item.item.trim() || !item.desc.trim() ||
-        !Number.isFinite(qty) || !Number.isFinite(price)) {
+        !Number.isFinite(qty) || !Number.isFinite(price) ||
+        !Object.values(CONFIG.ITEM_TYPES).includes(item.type)) {
       throw new QuoteGenerationError("response", "An item is missing valid fields.");
     }
     return new LineItem({
       item: item.item.slice(0, CONFIG.MAX_ITEM_NAME_CHARS),
       desc: item.desc.slice(0, CONFIG.MAX_DESCRIPTION_CHARS),
       qty: Math.max(CONFIG.MIN_NUMBER, qty),
-      price: Math.max(CONFIG.MIN_NUMBER, Math.round(price))
+      price: Math.max(CONFIG.MIN_NUMBER, Math.round(price)),
+      type: item.type
     });
   }
 }
@@ -105,7 +138,17 @@ export class GeminiQuoteGenerator extends QuoteGenerator {
   }
 
   createPrompt(request) {
-    return `You are an expert quotation assistant for Ugandan freelancers. User is a ${request.profession}. Job: ${request.description}. Generate ${CONFIG.MIN_ITEMS}-${CONFIG.MAX_ITEMS} professional line items with realistic UGX prices. Return JSON only.`;
+    const considerations = CONFIG.PROFESSION_CONSIDERATIONS[request.profession] ||
+      CONFIG.PROFESSION_CONSIDERATIONS.Other;
+    return [
+      "You are an expert quotation assistant for Ugandan freelancers.",
+      `Profession: ${request.profession}. Job: ${request.description}.`,
+      `Consider these often-forgotten costs when relevant: ${considerations.join("; ")}.`,
+      `Generate ${CONFIG.MIN_ITEMS}-${CONFIG.MAX_ITEMS} professional line items with realistic UGX prices.`,
+      "Set each item's type to one-time or recurring. Mark hosting, domain renewals, maintenance plans, and other repeat charges as recurring, and state their billing period in the description. The total must include only the first billing period for recurring charges.",
+      "Separate scope exclusions and client assumptions. Include a realistic timeline, payment terms, depositPercent, a validity period in days, and concise notes.",
+      "Return JSON only and follow the provided schema. Do not invent legal or tax advice."
+    ].join(" ");
   }
 
   httpError(status) {
