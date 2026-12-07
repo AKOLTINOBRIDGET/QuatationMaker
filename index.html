@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +8,11 @@
   <title>QuoteMe </title>
   <link rel="stylesheet" href="./styles/output.css">
   <link rel="stylesheet" href="./styles/print.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
   <div class="app-shell">
     <header class="topbar">
@@ -25,8 +30,10 @@
         <div>
           <div class="eyebrow">Quoting, made simple</div>
           <h1>Turn your work into a<br>professional quotation.</h1>
-          <p class="hero-copy">Describe the job in your own words. Get a clear, editable quote with locally relevant UGX pricing — ready to share with your client.</p>
-          <p class="api-safety-note">For demo only. In production, route requests through a backend so the key is never exposed.</p>
+          <p class="hero-copy">Describe the job in your own words. Get a clear, editable quote with locally relevant UGX
+            pricing — ready to share with your client.</p>
+          <p class="api-safety-note">For demo only. In production, route requests through a backend so the key is never
+            exposed.</p>
         </div>
         <div class="step-indicator" aria-label="Quotation steps">
           <div class="step active" id="step-describe"><span class="step-number">1</span> Describe</div>
@@ -47,7 +54,8 @@
             </div>
             <div class="field description-field">
               <label for="job-description">What does the client need?</label>
-              <textarea id="job-description" placeholder="e.g. Website for a school, 5 pages, with admin panel and training"></textarea>
+              <textarea id="job-description"
+                placeholder="e.g. Website for a school, 5 pages, with admin panel and training"></textarea>
             </div>
             <div class="form-grid">
               <div class="field">
@@ -138,10 +146,12 @@
               <button class="secondary-button" id="add-item-button" type="button">＋ Add custom item</button>
               <div class="tax-toggles">
                 <label class="vat-toggle" for="vat-toggle"><input id="vat-toggle" type="checkbox"> Add VAT (18%)</label>
-                <label class="vat-toggle" for="withholding-toggle"><input id="withholding-toggle" type="checkbox"> Estimate 6% WHT</label>
+                <label class="vat-toggle" for="withholding-toggle"><input id="withholding-toggle" type="checkbox">
+                  Estimate 6% WHT</label>
               </div>
             </div>
-            <p class="tax-note">VAT is off by default; apply it only when appropriate for your business. WHT is an estimate.</p>
+            <p class="tax-note">VAT is off by default; apply it only when appropriate for your business. WHT is an
+              estimate.</p>
           </section>
 
           <section class="card feature-card" aria-labelledby="payment-heading">
@@ -213,7 +223,9 @@
         </div>
 
         <aside class="paper-column">
-          <div class="paper-toolbar"><h2>Live preview</h2><span>A4 · Updates as you edit</span></div>
+          <div class="paper-toolbar">
+            <h2>Live preview</h2><span>A4 · Updates as you edit</span>
+          </div>
           <article class="paper" id="quotation-paper" aria-label="Quotation preview">
             <header class="paper-header">
               <div class="paper-business">
@@ -266,10 +278,13 @@
               <div class="total-row"><span>Subtotal</span><span id="preview-subtotal"></span></div>
               <div class="total-row" id="vat-row"><span>VAT (18%)</span><span id="preview-vat"></span></div>
               <div class="total-row grand-total"><span>Total (UGX)</span><span id="preview-total"></span></div>
-              <div class="total-row" id="withholding-row"><span>Estimated WHT (6% of subtotal)</span><span id="preview-withholding"></span></div>
-              <div class="total-row grand-total" id="net-payable-row"><span>Estimated net payable</span><span id="preview-net-payable"></span></div>
+              <div class="total-row" id="withholding-row"><span>Estimated WHT (6% of subtotal)</span><span
+                  id="preview-withholding"></span></div>
+              <div class="total-row grand-total" id="net-payable-row"><span>Estimated net payable</span><span
+                  id="preview-net-payable"></span></div>
             </div>
-            <p class="paper-disclaimer" id="wht-disclaimer" hidden>WHT is estimated at 6% of the subtotal before VAT. Actual applicability and calculation base can differ; confirm with your client or tax adviser.</p>
+            <p class="paper-disclaimer" id="wht-disclaimer" hidden>WHT is estimated at 6% of the subtotal before VAT.
+              Actual applicability and calculation base can differ; confirm with your client or tax adviser.</p>
             <section class="paper-terms">
               <strong>Payment terms</strong>
               <p id="preview-payment-terms"></p>
@@ -297,10 +312,12 @@
               <strong>Additional notes</strong>
               <p id="preview-notes"></p>
             </section>
-            <p class="efris-note">This quotation is not a tax invoice. VAT-registered businesses should issue any required EFRIS e-invoice separately.</p>
+            <p class="efris-note">This quotation is not a tax invoice. VAT-registered businesses should issue any
+              required EFRIS e-invoice separately.</p>
             <section class="acceptance" id="preview-acceptance">
               <strong>Acceptance</strong>
-              <p>I confirm that I have reviewed and accepted this quotation, including the listed services, prices and payment terms.</p>
+              <p>I confirm that I have reviewed and accepted this quotation, including the listed services, prices and
+                payment terms.</p>
               <div class="signature-grid">
                 <div><span>Client full name</span><i></i></div>
                 <div><span>Company / Organisation</span><i></i></div>
@@ -316,20 +333,26 @@
             </div>
             <div class="field">
               <label for="refinement-instruction">What should change?</label>
-              <textarea id="refinement-instruction" rows="2" maxlength="500" placeholder="e.g. Make it cheaper or add annual maintenance"></textarea>
+              <textarea id="refinement-instruction" rows="2" maxlength="500"
+                placeholder="e.g. Make it cheaper or add annual maintenance"></textarea>
             </div>
-            <p class="refinement-key-note" id="refinement-key-note">Add a Gemini API key to use AI refinement. Your current quotation stays unchanged without a key.</p>
-            <button class="primary-button refine-button" id="refine-button" type="button" disabled>Refine with AI</button>
+            <p class="refinement-key-note" id="refinement-key-note">Add a Gemini API key to use AI refinement. Your
+              current quotation stays unchanged without a key.</p>
+            <button class="primary-button refine-button" id="refine-button" type="button" disabled>Refine with
+              AI</button>
             <p class="status-message" id="refinement-status" role="status" aria-live="polite"></p>
             <div class="budget-fit-section">
               <h3>Budget-fit mode</h3>
               <p>Gemini adjusts the included scope and prices to fit your client's budget.</p>
               <div class="field">
                 <label for="budget-fit-amount">Client's budget (UGX)</label>
-                <input id="budget-fit-amount" type="number" min="1" step="1000" inputmode="numeric" placeholder="e.g. 3000000">
+                <input id="budget-fit-amount" type="number" min="1" step="1000" inputmode="numeric"
+                  placeholder="e.g. 3000000">
               </div>
-              <p class="budget-fit-help">Applies to the one-time subtotal before VAT. Recurring costs stay separate and unchanged.</p>
-              <button class="primary-button budget-fit-button" id="budget-fit-button" type="button" disabled>Fit quote to budget</button>
+              <p class="budget-fit-help">Applies to the one-time subtotal before VAT. Recurring costs stay separate and
+                unchanged.</p>
+              <button class="primary-button budget-fit-button" id="budget-fit-button" type="button" disabled>Fit quote
+                to budget</button>
               <p class="status-message" id="budget-fit-status" role="status" aria-live="polite"></p>
               <div class="budget-fit-summary" id="budget-fit-summary" role="status" aria-live="polite" hidden></div>
             </div>
@@ -355,12 +378,15 @@
   <dialog class="key-dialog" id="key-dialog" aria-labelledby="key-dialog-heading">
     <form method="dialog" id="key-form">
       <h2 id="key-dialog-heading">Connect Gemini</h2>
-      <p>Paste a Gemini API key to generate tailored quotation items. You can still edit and print the demo quote without a key.</p>
+      <p>Paste a Gemini API key to generate tailored quotation items. You can still edit and print the demo quote
+        without a key.</p>
       <div class="field">
         <label for="api-key">Gemini API key</label>
-        <input class="key-input" id="api-key" type="password" autocomplete="off" placeholder="Paste your API key" spellcheck="false">
+        <input class="key-input" id="api-key" type="password" autocomplete="off" placeholder="Paste your API key"
+          spellcheck="false">
       </div>
-      <div class="key-warning">For demo only. In production, route requests through a backend so the key is never exposed. The key is stored for this browser session and sent directly to Google's Gemini API.</div>
+      <div class="key-warning">For demo only. In production, route requests through a backend so the key is never
+        exposed. The key is stored for this browser session and sent directly to Google's Gemini API.</div>
       <div class="dialog-actions">
         <button class="secondary-button" id="clear-key-button" type="button">Clear key</button>
         <button class="secondary-button" value="cancel">Cancel</button>
@@ -371,4 +397,5 @@
 
   <script type="module" src="./src/bootstrap.js"></script>
 </body>
+
 </html>

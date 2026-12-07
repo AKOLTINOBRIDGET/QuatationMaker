@@ -4,23 +4,44 @@
 }
 
 @media print {
-  body { background: #fff; }
+  html, body { background: #fff; }
+  body { font-size: 10pt; }
+
   .app-shell { max-width: none; padding: 0; }
   .topbar, .hero, .left-column, .paper-toolbar, .paper-actions, .recent, .refine-card {
     display: none !important;
   }
   .workspace { display: block; }
   .paper-column { position: static; }
+
+  /* The paper is sized in em, so one font-size scales the whole document.
+     10pt is a comfortable body size on A4. */
   .paper {
+    aspect-ratio: auto;
     min-height: 0;
     padding: 0;
+    overflow: visible;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+    font-size: 10pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .paper-header { padding-bottom: 20px; }
-  .quote-table tr { break-inside: avoid; }
+  .paper::before { display: none; }
+
+  .paper-header { padding-bottom: 6mm; border-bottom: 0.4mm solid #183c72; }
+
+  /* Keep repeated table headers and avoid awkward page splits */
+  .quote-table thead { display: table-header-group; }
+  .quote-table tr,
+  .totals,
+  .paper-terms,
+  .acceptance,
+  .signature-grid,
+  .package-preview-card,
+  .preview-payment-stage { break-inside: avoid; page-break-inside: avoid; }
+  .item-group-heading { break-after: avoid; }
+
   dialog { display: none !important; }
 }
