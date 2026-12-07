@@ -1,6 +1,5 @@
 export const CONFIG = Object.freeze({
-  MODEL: "gemini-3.5-flash-lite",
-  ENDPOINT: "https://generativelanguage.googleapis.com/v1beta/models/",
+  API_URL: "/api/generate",
   TIMEOUT_MS: 15000,
   VAT_RATE: 0.18,
   WHT_RATE: 0.06,
@@ -26,7 +25,7 @@ export const CONFIG = Object.freeze({
   FIRST_QUOTE_NUMBER: 1,
   QUOTE_NUMBER_WIDTH: 3,
   QUOTE_PREFIX: "QUO",
-  HTTP_STATUS: Object.freeze({ notFound: 404, tooManyRequests: 429, unauthorized: 401, forbidden: 403 }),
+  HTTP_STATUS: Object.freeze({ notFound: 404, tooManyRequests: 429 }),
   TAX_POLICY_IDS: Object.freeze({ none: "none", vat: "vat18" }),
   ITEM_TYPES: Object.freeze({ oneTime: "one-time", recurring: "recurring" }),
   RECURRING_FREQUENCIES: Object.freeze([
@@ -100,18 +99,18 @@ export const CONFIG = Object.freeze({
     ])
   }),
   STORAGE_KEYS: Object.freeze({
-    apiKey: "quoteme.geminiApiKey",
+    legacyApiKey: "quoteme.geminiApiKey",
     quotations: "quoteme.quotations"
   }),
   PROFESSIONS: Object.freeze([
     "Software Developer", "Designer", "Plumber", "Photographer", "Tutor", "Builder", "Other"
   ]),
   ERRORS: Object.freeze({
-    key: "Check API Key",
     model: "Model unavailable",
     rate: "Rate limited",
+    server: "Server busy",
+    request: "AI request rejected",
     response: "Invalid AI response",
-    network: "Network error",
     timeout: "Request timed out"
   })
 });

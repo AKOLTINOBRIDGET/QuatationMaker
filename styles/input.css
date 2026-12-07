@@ -105,12 +105,7 @@ button { cursor: pointer; }
 }
 .ai-dot { width: 7px; height: 7px; border-radius: 50%; background: #25a86b; box-shadow: 0 0 0 3px rgba(37, 168, 107, .2); }
 
-.key-button {
-  height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-  background: var(--surface); box-shadow: var(--shadow-xs);
-  color: var(--ink-2); font-size: 13px; font-weight: 600; transition: background .15s, border-color .15s;
-}
-.key-button:hover, .secondary-button:hover { background: var(--surface-2); border-color: #b9c5d8; }
+.secondary-button:hover { background: var(--surface-2); border-color: #b9c5d8; }
 
 /* ---------- Hero ---------- */
 
@@ -166,7 +161,7 @@ h1 {
 
 .field { display: grid; gap: 6px; min-width: 0; }
 .field label { color: var(--ink-2); font-size: 13px; font-weight: 600; }
-.field input, .field textarea, .field select, .key-input {
+.field input, .field textarea, .field select {
   width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-sm); outline: none;
   background: var(--surface); color: var(--ink); font-size: 14px;
   transition: border-color .15s, box-shadow .15s, background .15s;
@@ -174,7 +169,7 @@ h1 {
 .field input, .field select { height: 44px; padding: 0 14px; }
 .field textarea { min-height: 112px; padding: 12px 14px; resize: vertical; line-height: 1.55; }
 .field input:hover, .field textarea:hover, .field select:hover { border-color: #b3c0d4; }
-.field input:focus, .field textarea:focus, .field select:focus, .key-input:focus {
+.field input:focus, .field textarea:focus, .field select:focus {
   border-color: var(--blue-600); box-shadow: var(--ring);
 }
 .field textarea::placeholder, .field input::placeholder { color: #9aa7ba; }
@@ -456,8 +451,7 @@ h1 {
 .refine-heading h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .refine-heading p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .refine-card .field textarea { min-height: 76px; }
-.refinement-key-note { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-50); color: var(--warn-ink); font-size: 12px; line-height: 1.5; }
-.refinement-key-note[hidden] { display: none; }
+.server-request-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .refine-button, .budget-fit-button { width: 100%; min-height: 44px; }
 .refine-button:disabled, .budget-fit-button:disabled { cursor: not-allowed; opacity: .5; filter: grayscale(.3); }
 
@@ -500,21 +494,6 @@ h1 {
 .recent-delete { padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--danger); font-size: 13px; font-weight: 600; }
 .recent-delete:hover { background: var(--danger-50); }
 
-/* ---------- Dialog ---------- */
-
-.key-dialog {
-  width: min(480px, calc(100vw - 32px)); padding: 28px; border: 1px solid var(--line); border-radius: 20px;
-  background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px rgba(15, 31, 61, .24);
-}
-.key-dialog::backdrop { background: rgba(15, 31, 61, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.key-dialog h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-.key-dialog > p, .key-dialog form > p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
-.key-dialog .field { margin-bottom: 14px; }
-.key-input { height: 44px; padding: 0 14px; }
-.key-warning { padding: 12px 14px; border-radius: var(--r-sm); background: var(--warn-50); color: var(--warn-ink); font-size: 12px; line-height: 1.55; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
-.dialog-actions button { min-height: 40px; padding: 0 16px; }
-
 .loading-spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -549,7 +528,7 @@ h1 {
   .ai-badge { display: none; }
   .hero-copy { font-size: 15px; }
   /* 16px inputs stop iOS Safari from zooming on focus */
-  .field input, .field textarea, .field select, .key-input,
+  .field input, .field textarea, .field select,
   .item-fields input, .item-fields select,
   .payment-stage-row input, .recurring-cost-row input, .recurring-cost-row select,
   .package-edit-row input, .package-edit-row textarea { font-size: 16px; }
@@ -560,7 +539,6 @@ h1 {
   .app-shell { padding-right: 12px; padding-left: 12px; }
   .topbar { margin: 0 -12px; padding: 0 12px; }
   .brand { font-size: 18px; }
-  .key-button { height: 34px; padding: 0 10px; font-size: 12px; }
   .step-indicator { width: 100%; justify-content: space-between; gap: 4px; }
   .step { padding-right: 8px; font-size: 12px; }
   .step-line { width: 8px; }

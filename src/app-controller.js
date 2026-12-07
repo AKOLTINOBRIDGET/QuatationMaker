@@ -10,8 +10,8 @@ import { byId } from "./ui/dom.js";
 
 /** Coordinates user events and delegates behavior to injected services and views. */
 export class AppController {
-  constructor({ service, keyStore, store, calculator }) {
-    Object.assign(this, { service, keyStore, store });
+  constructor({ service, store, calculator }) {
+    Object.assign(this, { service, store });
     this.form = new FormView();
     this.editor = new ItemsEditorView(byId("item-list"));
     this.preview = new PreviewView(calculator);
@@ -40,7 +40,6 @@ export class AppController {
     this.form.populate(this.store.getState());
     this.bindEvents();
     this.render(this.store.getState());
-    this.syncKeyLabel();
   }
 
   render(quote, options = {}) {
@@ -104,9 +103,6 @@ export class AppController {
     byId("save-button").addEventListener("click", () => this.save());
     byId("new-button").addEventListener("click", () => this.newQuote());
     byId("print-button").addEventListener("click", () => window.print());
-    byId("open-key-button").addEventListener("click", () => this.openKeyDialog());
-    byId("key-form").addEventListener("submit", (event) => this.saveKey(event));
-    byId("clear-key-button").addEventListener("click", () => this.clearKey());
     byId("refine-button").addEventListener("click", () => this.refine());
     byId("budget-fit-button").addEventListener("click", () => this.fitBudget());
     byId("recent-list").addEventListener("click", (event) => this.handleRecentClick(event));
@@ -398,10 +394,10 @@ export class AppController {
     try {
       await this.service.generateQuote(request);
       this.setActiveStep(2);
-      const message = this.keyStore.has()
-        ? "Quotation generated. Review before sharing."
-        : "Demo quotation loaded. Add a key for AI-generated items.";
-      this.toast.show(message, "success");
+      const message = this.service.generationWarning
+        ? `${this.service.generationWarning}. Demo quotation loaded; AI suggestions are unavailable.`
+        : "Quotation generated. Review before sharing.";
+      this.toast.show(message, this.service.generationWarning ? "error" : "success");
     } catch (error) {
       this.toast.show(error.message, "error");
     } finally {
@@ -414,9 +410,6 @@ export class AppController {
     const instruction = field.value.trim();
     if (!instruction) {
       return this.refinementToast.show("Describe the change you want Gemini to make.", "error");
-    }
-    if (!this.keyStore.has()) {
-      return this.refinementToast.show("Add a Gemini API key to refine this quotation.", "error");
     }
     this.setRefining(true);
     this.refinementToast.show("Gemini is refining your quotation...");
@@ -434,9 +427,6 @@ export class AppController {
   async fitBudget() {
     const field = byId("budget-fit-amount");
     const budget = Number(field.value);
-    if (!this.keyStore.has()) {
-      return this.budgetFitToast.show("Add a Gemini API key to fit a quotation to a budget.", "error");
-    }
     this.setBudgetFitLoading(true);
     this.budgetFitToast.show("Gemini is adjusting the scope to your budget...");
     try {
@@ -451,7 +441,7 @@ export class AppController {
 
   setBudgetFitLoading(isLoading) {
     const button = byId("budget-fit-button");
-    button.disabled = isLoading || !this.keyStore.has();
+    button.disabled = isLoading;
     byId("budget-fit-amount").disabled = isLoading;
     button.replaceChildren();
     if (isLoading) button.append(this.spinner());
@@ -468,7 +458,7 @@ export class AppController {
 
   setRefining(isLoading) {
     const button = byId("refine-button");
-    button.disabled = isLoading || !this.keyStore.has();
+    button.disabled = isLoading;
     button.replaceChildren();
     if (isLoading) button.append(this.spinner());
     button.append(document.createTextNode(
@@ -523,45 +513,6 @@ export class AppController {
   nextQuoteNumber() {
     return this.service.loadRecent().reduce((highest, quote) =>
       Math.max(highest, Number(quote.quoteNumber) || 0), 0) + 1;
-  }
-
-  openKeyDialog() {
-    byId("api-key").value = this.keyStore.get();
-    byId("key-dialog").showModal();
-  }
-
-  saveKey(event) {
-    event.preventDefault();
-    try {
-      this.keyStore.set(byId("api-key").value.trim());
-      byId("key-dialog").close();
-      this.syncKeyLabel();
-      this.toast.show("Gemini key saved for this browser session.", "success");
-    } catch (error) {
-      this.toast.show(`Could not save API key: ${error.message}`, "error");
-    }
-  }
-
-  clearKey() {
-    try {
-      this.keyStore.clear();
-      byId("api-key").value = "";
-      byId("key-dialog").close();
-      this.syncKeyLabel();
-      this.toast.show("API key cleared. Demo mode is ready.");
-    } catch (error) {
-      this.toast.show(`Could not clear API key: ${error.message}`, "error");
-    }
-  }
-
-  syncKeyLabel() {
-    const hasKey = this.keyStore.has();
-    byId("open-key-button").textContent = hasKey
-      ? "Gemini key saved"
-      : "Add Gemini API key";
-    byId("refine-button").disabled = !hasKey;
-    byId("budget-fit-button").disabled = !hasKey;
-    byId("refinement-key-note").hidden = hasKey;
   }
 
   setActiveStep(number) {

@@ -6,10 +6,14 @@ QuoteMe helps Ugandan freelancers turn a plain-language job description into an 
 
 ```sh
 npm install
-npm run dev
+npm install --global netlify-cli
+netlify login
+netlify link
 ```
 
-Open the local URL printed by Vite. Run `npm run build` to generate Tailwind CSS and create the production bundle in `dist/`.
+Copy `.env.example` to `.env`, add your Gemini key, and run `netlify dev`. Netlify Dev serves the app and `/api/generate` together at `http://localhost:8888`. The allowed local origin is configured in the example file. Never commit `.env` or paste a real key into source control or chat.
+
+`npm run dev` starts only the Vite frontend; without Netlify Dev, AI calls use the demo fallback. Run `npm run build` to generate Tailwind CSS and create the production bundle in `dist/`.
 
 ## Project layout
 
@@ -17,18 +21,44 @@ Open the local URL printed by Vite. Run `npm run build` to generate Tailwind CSS
 - `styles/input.css` — Tailwind directives and application styles
 - `styles/output.css` — generated Tailwind CSS; do not edit directly
 - `styles/print.css` — A4 print-only rules
-- `src/config.js` — API, profession, storage, and feature configuration
+- `src/config.js` — proxy URL, profession, storage, and feature configuration
 - `src/domain/` — quote models, payment-plan validation, money formatting, tax policies, and calculations
-- `src/services/` — Gemini integration, response validation, storage, and quote facade
+- `src/services/` — Gemini proxy client, response validation, storage, and quote facade
+- `netlify/functions/generate.mjs` — server-side Gemini proxy
+- `netlify.toml` — Netlify build, function, and local development configuration
 - `src/state/` — observable quote store
 - `src/ui/` — form, item/feature editors, preview, and recent quotation views
 - `src/app-controller.js` and `src/bootstrap.js` — event orchestration and dependency wiring
 
-## Gemini API
+## Gemini proxy setup
 
-Select **Add Gemini API key** and paste a key from [Google AI Studio](https://aistudio.google.com/apikey). The app uses `gemini-3.5-flash-lite`, sends the key in the `x-goog-api-key` header, and keeps it in `sessionStorage`. Older demo keys in `localStorage` are migrated to session storage and removed from persistent storage.
+The browser posts to `/api/generate`; the Netlify Function adds the server-side `x-goog-api-key` header and forwards the request to Gemini. The browser does not need or store an API key. The server defaults to `gemini-3.5-flash-lite`; set `GEMINI_MODEL` to override it.
 
-This is demo-only: for production, route requests through a backend so the key is never exposed. The demo quotation, editing, local quote history, VAT, and printing do not require a Gemini key.
+1. Get a key from [Google AI Studio](https://aistudio.google.com/apikey).
+2. In Netlify, open **Project configuration → Environment variables** and add `GEMINI_API_KEY`. Make sure its scope includes **Functions**. Optionally add `GEMINI_MODEL` and `ALLOWED_ORIGINS` (comma-separated origins such as `https://your-site.netlify.app,https://quotes.example.com`). Netlify provides `URL` for the canonical site origin; explicitly allow custom domains or deploy-preview domains when needed.
+3. Connect the repository to Netlify or deploy with the CLI (`netlify deploy --prod`). Redeploy after changing variables; Function environment values are applied to new deploys.
+
+For local development, create `.env` from `.env.example`, set `GEMINI_API_KEY`, and keep `ALLOWED_ORIGINS=http://localhost:8888`. The Netlify CLI reads local `.env` files; authenticate and link the project before running `netlify dev`. Do not put secrets in `netlify.toml`, which is committed.
+
+Test locally in PowerShell:
+
+```powershell
+curl.exe -X POST http://localhost:8888/api/generate `
+  -H "Content-Type: application/json" `
+  -H "Origin: http://localhost:8888" `
+  --data-raw '{"contents":[{"parts":[{"text":"Say hi"}]}],"generationConfig":{"responseMimeType":"application/json"}}'
+```
+
+The function rejects non-POST requests, unapproved or missing origins, malformed JSON, and request bodies over 5,000 characters. It overrides `maxOutputTokens` to 2,048 and has an upstream timeout. Generation failures leave the built-in demo quote available; refinement and budget-fit failures leave the current quote unchanged. HTTP 429 responses are surfaced as **Rate limited**, and server/network failures as **Server busy**.
+
+These are guardrails, not complete rate limiting: an `Origin` header can be forged by non-browser clients, and an in-memory counter would not be reliable across serverless instances. Before public launch:
+
+1. Choose a shared rate-limit store that supports atomic counters and expiry (for example, a managed Redis service) or a gateway/WAF rule supported by your Netlify plan.
+2. Put its credentials in Netlify Function-scoped environment variables, never in the frontend or `netlify.toml`.
+3. Check a trusted user identity or Netlify-provided client IP against a fixed-window or sliding-window limit before calling Gemini. Return HTTP 429 and a `Retry-After` header when the limit is exceeded.
+4. Configure a Gemini budget/quota alert as a second line of defense.
+
+Do not use a process-local `Map` for production limits or rely on origin checks alone to protect API quota.
 
 ## Features
 

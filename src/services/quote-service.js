@@ -5,12 +5,20 @@ import { validatePaymentStages } from "../domain/payment-plan.js";
 
 /** Facade for quote generation, persistence, and history lookup. */
 export class QuoteService {
-  constructor({ repository, store, generatorFactory, calculator }) {
-    Object.assign(this, { repository, store, generatorFactory, calculator });
+  constructor({ repository, store, generatorFactory, fallbackGenerator, calculator }) {
+    Object.assign(this, { repository, store, generatorFactory, fallbackGenerator, calculator });
   }
 
   async generateQuote(request) {
-    const generated = await this.generatorFactory().generate(request);
+    this.generationWarning = "";
+    let generated;
+    try {
+      generated = await this.generatorFactory().generate(request);
+    } catch (error) {
+      if (!this.fallbackGenerator) throw error;
+      this.generationWarning = error.message;
+      generated = await this.fallbackGenerator.generate(request);
+    }
     const current = this.store.getState();
     const quote = new Quotation({
       ...current,

@@ -1,30 +1,9 @@
 import { CONFIG } from "../config.js";
 import { createId } from "../domain/format.js";
 
-/** Keeps Gemini credentials for one browser session and migrates older demo keys once. */
-export class KeyStore {
-  constructor(sessionStorage, legacyStorage) {
-    this.storage = sessionStorage;
-    const oldKey = legacyStorage.getItem(CONFIG.STORAGE_KEYS.apiKey);
-    if (oldKey && !this.get()) this.set(oldKey);
-    legacyStorage.removeItem(CONFIG.STORAGE_KEYS.apiKey);
-  }
-
-  get() {
-    return this.storage.getItem(CONFIG.STORAGE_KEYS.apiKey) || "";
-  }
-
-  has() {
-    return Boolean(this.get());
-  }
-
-  set(key) {
-    this.storage.setItem(CONFIG.STORAGE_KEYS.apiKey, key);
-  }
-
-  clear() {
-    this.storage.removeItem(CONFIG.STORAGE_KEYS.apiKey);
-  }
+/** Removes credentials saved by older browser-only versions of the app. */
+export function clearLegacyApiKeys(storages) {
+  storages.forEach((storage) => storage.removeItem(CONFIG.STORAGE_KEYS.legacyApiKey));
 }
 
 /** Persists quotations behind a small save/load/delete interface. */

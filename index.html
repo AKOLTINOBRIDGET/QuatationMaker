@@ -20,8 +20,7 @@
         <span class="brand-mark">Q</span> Quote<span>Me</span>
       </a>
       <div class="topbar-right">
-        <div class="ai-badge"><span class="ai-dot"></span> Gemini AI ready</div>
-        <button class="key-button" id="open-key-button" type="button">Add Gemini API key</button>
+        <div class="ai-badge"><span class="ai-dot"></span> Gemini AI</div>
       </div>
     </header>
 
@@ -30,8 +29,8 @@
         <div>
           <div class="eyebrow">Quoting, made simple</div>
           <h1>Turn your work into a<br>professional quotation.</h1>
-          <p class="hero-copy">create  editable quotations 
-             ready to share with your client.</p>
+          <p class="hero-copy">Describe the work and get a quotation you can edit and share. Requests go through our
+            server, so no key is needed.</p>
          
         </div>
         <div class="step-indicator" aria-label="Quotation steps">
@@ -335,9 +334,9 @@
               <textarea id="refinement-instruction" rows="2" maxlength="500"
                 placeholder="e.g. Make it cheaper or add annual maintenance"></textarea>
             </div>
-            <p class="refinement-key-note" id="refinement-key-note">Add a Gemini API key to use AI refinement. Your
-              current quotation stays unchanged without a key.</p>
-            <button class="primary-button refine-button" id="refine-button" type="button" disabled>Refine with
+            <p class="server-request-note">AI requests go through our server. If a request fails, your current
+              quotation stays unchanged.</p>
+            <button class="primary-button refine-button" id="refine-button" type="button">Refine with
               AI</button>
             <p class="status-message" id="refinement-status" role="status" aria-live="polite"></p>
             <div class="budget-fit-section">
@@ -350,7 +349,7 @@
               </div>
               <p class="budget-fit-help">Applies to the one-time subtotal before VAT. Recurring costs stay separate and
                 unchanged.</p>
-              <button class="primary-button budget-fit-button" id="budget-fit-button" type="button" disabled>Fit quote
+              <button class="primary-button budget-fit-button" id="budget-fit-button" type="button">Fit quote
                 to budget</button>
               <p class="status-message" id="budget-fit-status" role="status" aria-live="polite"></p>
               <div class="budget-fit-summary" id="budget-fit-summary" role="status" aria-live="polite" hidden></div>
@@ -373,26 +372,6 @@
       </section>
     </main>
   </div>
-
-  <dialog class="key-dialog" id="key-dialog" aria-labelledby="key-dialog-heading">
-    <form method="dialog" id="key-form">
-      <h2 id="key-dialog-heading">Connect Gemini</h2>
-      <p>Paste a Gemini API key to generate tailored quotation items. You can still edit and print the demo quote
-        without a key.</p>
-      <div class="field">
-        <label for="api-key">Gemini API key</label>
-        <input class="key-input" id="api-key" type="password" autocomplete="off" placeholder="Paste your API key"
-          spellcheck="false">
-      </div>
-      <div class="key-warning">For demo only. In production, route requests through a backend so the key is never
-        exposed. The key is stored for this browser session and sent directly to Google's Gemini API.</div>
-      <div class="dialog-actions">
-        <button class="secondary-button" id="clear-key-button" type="button">Clear key</button>
-        <button class="secondary-button" value="cancel">Cancel</button>
-        <button class="primary-button" id="save-key-button" value="default">Save key</button>
-      </div>
-    </form>
-  </dialog>
 
   <script type="module" src="./src/bootstrap.js"></script>
 </body>

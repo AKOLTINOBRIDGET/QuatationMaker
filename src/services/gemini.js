@@ -176,11 +176,11 @@ export class GeminiResponseAdapter {
   }
 }
 
-/** Calls Gemini with a session key, structured output, and a bounded timeout. */
+/** Calls the same-origin server proxy with structured output and a bounded timeout. */
 export class GeminiQuoteGenerator extends QuoteGenerator {
-  constructor({ keyStore, responseAdapter, fetchImpl }) {
+  constructor({ responseAdapter, fetchImpl }) {
     super();
-    Object.assign(this, { keyStore, responseAdapter, fetchImpl });
+    Object.assign(this, { responseAdapter, fetchImpl });
   }
 
   async generate(request) {
@@ -218,9 +218,9 @@ export class GeminiQuoteGenerator extends QuoteGenerator {
   }
 
   async request(payload, signal) {
-    const response = await this.fetchImpl(`${CONFIG.ENDPOINT}${CONFIG.MODEL}:generateContent`, {
+    const response = await this.fetchImpl(CONFIG.API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": this.keyStore.get() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       signal
     });
@@ -316,16 +316,14 @@ export class GeminiQuoteGenerator extends QuoteGenerator {
   httpError(status) {
     if (status === CONFIG.HTTP_STATUS.notFound) return new QuoteGenerationError("model");
     if (status === CONFIG.HTTP_STATUS.tooManyRequests) return new QuoteGenerationError("rate");
-    if (status === CONFIG.HTTP_STATUS.unauthorized || status === CONFIG.HTTP_STATUS.forbidden) {
-      return new QuoteGenerationError("key");
-    }
-    return new QuoteGenerationError("network", `HTTP ${status}`);
+    if (status === 400 || status === 413) return new QuoteGenerationError("request");
+    return new QuoteGenerationError("server");
   }
 
   classifyError(error) {
     if (error instanceof QuoteGenerationError) return error;
     if (error.name === "AbortError") return new QuoteGenerationError("timeout");
-    return new QuoteGenerationError("network", "Check your internet connection.");
+    return new QuoteGenerationError("server");
   }
 }
 
@@ -336,15 +334,15 @@ export class DemoQuoteGenerator extends QuoteGenerator {
   }
 
   async refine() {
-    throw new QuoteGenerationError("key", "Add a Gemini API key to refine this quotation.");
+    throw new QuoteGenerationError("server");
   }
 
   async fitBudget() {
-    throw new QuoteGenerationError("key", "Add a Gemini API key to fit a quotation to a budget.");
+    throw new QuoteGenerationError("server");
   }
 }
 
 /** Selects a registered generator without coupling the service to its implementation. */
-export function createQuoteGenerator(registry, keyStore) {
-  return (keyStore.has() ? registry.gemini : registry.demo)();
+export function createQuoteGenerator(registry) {
+  return registry.gemini();
 }

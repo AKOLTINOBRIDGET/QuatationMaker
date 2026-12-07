@@ -7,7 +7,7 @@ import { validatePaymentStages } from "../src/domain/payment-plan.js";
 import { QuoteService } from "../src/services/quote-service.js";
 import { QuoteRepository } from "../src/services/browser-storage.js";
 import {
-  QuoteGenerationError, GeminiQuoteGenerator, GeminiResponseAdapter
+  QuoteGenerationError, DemoQuoteGenerator, GeminiQuoteGenerator, GeminiResponseAdapter
 } from "../src/services/gemini.js";
 
 const policies = new Map([
@@ -233,7 +233,6 @@ test("refines the current quote while preserving quote settings and item selecti
 
 test("includes the current scope and profession checklist in the refinement prompt", () => {
   const generator = new GeminiQuoteGenerator({
-    keyStore: { get: () => "test-key" },
     responseAdapter: new GeminiResponseAdapter(),
     fetchImpl: async () => { throw new Error("Not used in this test."); }
   });
@@ -255,7 +254,7 @@ test("includes the current scope and profession checklist in the refinement prom
   assert.match(prompt, /Add annual maintenance/);
 });
 
-test("sends a structured refinement request with the session key", async () => {
+test("sends structured refinement through the same-origin proxy without a browser key", async () => {
   const response = {
     candidates: [{
       content: {
@@ -278,7 +277,6 @@ test("sends a structured refinement request with the session key", async () => {
   let requestUrl = "";
   let requestOptions;
   const generator = new GeminiQuoteGenerator({
-    keyStore: { get: () => "session-test-key" },
     responseAdapter: new GeminiResponseAdapter(),
     fetchImpl: async (url, options) => {
       requestUrl = url;
@@ -297,8 +295,8 @@ test("sends a structured refinement request with the session key", async () => {
   });
   const body = JSON.parse(requestOptions.body);
 
-  assert.match(requestUrl, /gemini-3\.5-flash-lite:generateContent$/);
-  assert.equal(requestOptions.headers["x-goog-api-key"], "session-test-key");
+  assert.equal(requestUrl, CONFIG.API_URL);
+  assert.equal(requestOptions.headers["x-goog-api-key"], undefined);
   assert.equal(body.generationConfig.responseSchema.properties.items.maxItems, 12);
   assert.equal(refined.items[0].item, "Website maintenance");
   assert.equal(refined.notes, "Maintenance added.");
@@ -419,9 +417,32 @@ test("rejects an over-budget AI result without changing the quote", async () => 
   assert.equal(state, original);
 });
 
+test("falls back to the demo quote when initial AI generation fails", async () => {
+  const original = new Quotation({ businessName: "Current business" });
+  let state = original;
+  const service = new QuoteService({
+    repository: {},
+    store: {
+      getState: () => state,
+      dispatch: (quote) => { state = quote; }
+    },
+    generatorFactory: () => ({
+      generate: async () => { throw new QuoteGenerationError("rate"); }
+    }),
+    fallbackGenerator: new DemoQuoteGenerator(),
+    calculator: new PriceCalculator(policies)
+  });
+
+  const quote = await service.generateQuote({ description: "School website" });
+
+  assert.equal(quote.items.length, 4);
+  assert.equal(quote.businessName, "Current business");
+  assert.equal(service.generationWarning, "Rate limited");
+  assert.equal(state, quote);
+});
+
 test("includes the budget, UGX profession checklist, and explanation contract", () => {
   const generator = new GeminiQuoteGenerator({
-    keyStore: { get: () => "test-key" },
     responseAdapter: new GeminiResponseAdapter(),
     fetchImpl: async () => { throw new Error("Not used in this test."); }
   });
