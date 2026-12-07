@@ -18,10 +18,10 @@ Open the local URL printed by Vite. Run `npm run build` to generate Tailwind CSS
 - `styles/output.css` — generated Tailwind CSS; do not edit directly
 - `styles/print.css` — A4 print-only rules
 - `src/config.js` — API, profession, storage, and feature configuration
-- `src/domain/` — quote models, money formatting, tax policies, and calculations
+- `src/domain/` — quote models, payment-plan validation, money formatting, tax policies, and calculations
 - `src/services/` — Gemini integration, response validation, storage, and quote facade
 - `src/state/` — observable quote store
-- `src/ui/` — form, item editor, preview, and recent quotation views
+- `src/ui/` — form, item/feature editors, preview, and recent quotation views
 - `src/app-controller.js` and `src/bootstrap.js` — event orchestration and dependency wiring
 
 ## Gemini API
@@ -33,13 +33,17 @@ This is demo-only: for production, route requests through a backend so the key i
 ## Features
 
 - Gemini-generated structured quotation suggestions with UGX prices
+- Gemini refinement of the current items from natural-language instructions, with profession reminders included in the prompt
 - Four-item demo quote for offline walkthroughs
 - Profession-specific reminders for commonly forgotten costs
-- Editable one-time and recurring items, with recurring costs totaled separately
-- Quote validity, payment terms, deposit calculation, exclusions, assumptions, and acceptance lines
+- Editable one-time items plus a separate recurring-cost editor with billing frequencies
+- Preset or custom payment stages with 100% validation and live UGX amounts
+- Live deposit calculator synchronized with the first payment stage
+- Optional alternative service packages, with selected/recommended badges and no package-price summation
+- Quote validity, balance due date, exclusions, assumptions, and optional client acceptance block
 - Optional 18% VAT and estimated 6% withholding deduction, plus an EFRIS reminder
 - Live A4 preview with business/client contact details and scope terms
 - Local quotation history with incremental `QUO-001`, `QUO-002` references
 - Request timeout, JSON validation, and actionable API error messages
 
-Recurring totals include the first stated billing period only. Withholding is an estimate, not tax advice; confirm applicability and the calculation base with the client or a tax adviser. Currency selection, package comparisons, and sharing/export options are not part of this version.
+Recurring charges are shown separately and excluded from the one-time quotation total. Package prices are alternatives and excluded from that total; the selected package is highlighted only. Withholding is an estimate, not tax advice; confirm applicability and the calculation base with the client or a tax adviser. Currency selection, invoice conversion, and sharing/export options are not part of this version.

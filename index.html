@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f7fb">
-  <title>QuoteMe — AI Quotation Maker</title>
+  <title>QuoteMe </title>
   <link rel="stylesheet" href="./styles/output.css">
   <link rel="stylesheet" href="./styles/print.css">
 </head>
@@ -99,16 +99,8 @@
                   <input id="balance-due-date" type="date">
                 </div>
                 <div class="field">
-                  <label for="deposit-percent">Deposit (%)</label>
-                  <input id="deposit-percent" type="number" min="0" max="100" step="1">
-                </div>
-                <div class="field">
                   <label for="timeline">Estimated timeline</label>
                   <input id="timeline" type="text" maxlength="1000" placeholder="e.g. 6 weeks">
-                </div>
-                <div class="field full-width">
-                  <label for="payment-terms">Payment terms</label>
-                  <input id="payment-terms" type="text" maxlength="1000">
                 </div>
                 <div class="field full-width">
                   <label for="exclusions">Not included (one per line)</label>
@@ -122,6 +114,10 @@
                   <label for="terms-and-conditions">Terms and change policy</label>
                   <textarea id="terms-and-conditions" rows="2" maxlength="1000"></textarea>
                 </div>
+                <label class="feature-toggle full-width" for="acceptance-toggle">
+                  <input id="acceptance-toggle" type="checkbox" checked>
+                  Include client acceptance block on the quotation
+                </label>
               </div>
             </details>
             <button class="generate-button" id="generate-button" type="button">
@@ -146,6 +142,73 @@
               </div>
             </div>
             <p class="tax-note">VAT is off by default; apply it only when appropriate for your business. WHT is an estimate.</p>
+          </section>
+
+          <section class="card feature-card" aria-labelledby="payment-heading">
+            <div class="feature-heading">
+              <h2 id="payment-heading">Payment terms</h2>
+              <p>Set stages that add up to 100%; amounts use the final taxed quote total.</p>
+            </div>
+            <div class="field">
+              <label for="payment-arrangement">Payment arrangement</label>
+              <select id="payment-arrangement">
+                <option value="upfront">100% upfront</option>
+                <option value="deposit-balance">50% deposit and 50% on completion</option>
+                <option value="milestones">50% deposit, 30% milestone, 20% final</option>
+                <option value="custom">Custom arrangement</option>
+              </select>
+            </div>
+            <div class="payment-stage-heading">
+              <span>Payment stages</span><strong id="payment-percentage-total"></strong>
+            </div>
+            <div class="payment-stage-list" id="payment-stage-list"></div>
+            <button class="secondary-button" id="add-payment-stage-button" type="button">＋ Add payment stage</button>
+            <div class="field payment-note-field">
+              <label for="payment-terms">Additional payment note</label>
+              <input id="payment-terms" type="text" maxlength="1000" placeholder="Optional instructions">
+            </div>
+          </section>
+
+          <section class="card feature-card deposit-card" aria-labelledby="deposit-heading">
+            <div class="feature-heading">
+              <h2 id="deposit-heading">Deposit calculator</h2>
+              <p>Calculated from the final quotation total, including applicable VAT.</p>
+            </div>
+            <div class="deposit-editor">
+              <div class="deposit-total"><span>Quotation total</span><strong id="deposit-quote-total"></strong></div>
+              <div class="field deposit-percent-field">
+                <label for="deposit-percent">First payment / deposit (%)</label>
+                <input id="deposit-percent" type="number" min="0" max="100" step="1">
+              </div>
+              <div class="deposit-total"><span>Deposit amount</span><strong id="deposit-amount"></strong></div>
+              <div class="deposit-total"><span>Remaining balance</span><strong id="deposit-balance"></strong></div>
+            </div>
+          </section>
+
+          <section class="card feature-card recurring-editor-card" aria-labelledby="recurring-heading">
+            <div class="feature-heading">
+              <h2 id="recurring-heading">Recurring costs</h2>
+              <p>Keep repeat charges separate from the one-time project total.</p>
+            </div>
+            <label class="feature-toggle" for="recurring-costs-enabled">
+              <input id="recurring-costs-enabled" type="checkbox">
+              Include recurring costs
+            </label>
+            <div class="recurring-cost-list" id="recurring-cost-list"></div>
+            <button class="secondary-button" id="add-recurring-cost-button" type="button">＋ Add recurring cost</button>
+          </section>
+
+          <section class="card feature-card packages-card" aria-labelledby="packages-heading">
+            <div class="feature-heading">
+              <h2 id="packages-heading">Service packages</h2>
+              <p>Show alternative service levels; package prices are not added together.</p>
+            </div>
+            <label class="feature-toggle" for="packages-enabled">
+              <input id="packages-enabled" type="checkbox">
+              Include package options
+            </label>
+            <div class="package-editor" id="package-editor"></div>
+            <button class="secondary-button" id="add-package-button" type="button">＋ Add package</button>
           </section>
         </div>
 
@@ -178,6 +241,15 @@
                 <div class="paper-meta-date" id="preview-timeline"></div>
               </div>
             </div>
+            <section class="paper-terms project-description">
+              <strong>Project description</strong>
+              <p id="preview-description"></p>
+            </section>
+            <section class="paper-terms preview-packages-section" id="preview-packages-section" hidden>
+              <strong>Service package options</strong>
+              <p>Package prices are alternatives and are not added to the itemized quotation total.</p>
+              <div id="preview-packages"></div>
+            </section>
             <table class="quote-table">
               <thead>
                 <tr>
@@ -191,22 +263,23 @@
               <tbody id="preview-items"></tbody>
             </table>
             <div class="totals">
-              <div class="total-row"><span>One-time costs</span><span id="preview-one-time"></span></div>
-              <div class="total-row"><span>Recurring costs (per period)</span><span id="preview-recurring"></span></div>
               <div class="total-row"><span>Subtotal</span><span id="preview-subtotal"></span></div>
               <div class="total-row" id="vat-row"><span>VAT (18%)</span><span id="preview-vat"></span></div>
               <div class="total-row grand-total"><span>Total (UGX)</span><span id="preview-total"></span></div>
               <div class="total-row" id="withholding-row"><span>Estimated WHT (6% of subtotal)</span><span id="preview-withholding"></span></div>
               <div class="total-row grand-total" id="net-payable-row"><span>Estimated net payable</span><span id="preview-net-payable"></span></div>
-              <div class="total-row"><span id="preview-deposit-label">Deposit</span><span id="preview-deposit"></span></div>
-              <div class="total-row"><span>Balance</span><span id="preview-balance"></span></div>
             </div>
-            <p class="totals-note">Total includes the first stated billing period for recurring items; future renewals are not included.</p>
             <p class="paper-disclaimer" id="wht-disclaimer" hidden>WHT is estimated at 6% of the subtotal before VAT. Actual applicability and calculation base can differ; confirm with your client or tax adviser.</p>
             <section class="paper-terms">
               <strong>Payment terms</strong>
               <p id="preview-payment-terms"></p>
               <p id="preview-balance-date" hidden></p>
+              <div class="preview-payment-stages" id="preview-payment-stages"></div>
+              <p class="preview-payment-percent-total" id="preview-payment-percent-total"></p>
+            </section>
+            <section class="paper-terms" id="preview-recurring-section" hidden>
+              <strong>Recurring costs — separate from the project total</strong>
+              <div id="preview-recurring-costs"></div>
             </section>
             <section class="paper-terms" id="preview-exclusions-block">
               <strong>Scope exclusions</strong>
@@ -225,16 +298,30 @@
               <p id="preview-notes"></p>
             </section>
             <p class="efris-note">This quotation is not a tax invoice. VAT-registered businesses should issue any required EFRIS e-invoice separately.</p>
-            <section class="acceptance">
+            <section class="acceptance" id="preview-acceptance">
               <strong>Acceptance</strong>
-              <p>By signing below, the client accepts this quotation and its stated scope and terms.</p>
+              <p>I confirm that I have reviewed and accepted this quotation, including the listed services, prices and payment terms.</p>
               <div class="signature-grid">
-                <div><span>Client name</span><i></i></div>
+                <div><span>Client full name</span><i></i></div>
+                <div><span>Company / Organisation</span><i></i></div>
                 <div><span>Signature</span><i></i></div>
                 <div><span>Date</span><i></i></div>
               </div>
             </section>
           </article>
+          <section class="card refine-card" aria-labelledby="refinement-heading">
+            <div class="refine-heading">
+              <h2 id="refinement-heading">Refine with AI</h2>
+              <p>Ask Gemini to revise the current items without changing your quote details.</p>
+            </div>
+            <div class="field">
+              <label for="refinement-instruction">What should change?</label>
+              <textarea id="refinement-instruction" rows="2" maxlength="500" placeholder="e.g. Make it cheaper, add annual maintenance, or keep the one-time total under UGX 3,000,000"></textarea>
+            </div>
+            <p class="refinement-key-note" id="refinement-key-note">Add a Gemini API key to use AI refinement. Your current quotation stays unchanged without a key.</p>
+            <button class="primary-button refine-button" id="refine-button" type="button" disabled>Refine with AI</button>
+            <p class="status-message" id="refinement-status" role="status" aria-live="polite"></p>
+          </section>
           <div class="paper-actions">
             <button class="primary-button" id="print-button" type="button">Print / Save as PDF</button>
             <button class="secondary-button" id="save-button" type="button">Save quotation</button>

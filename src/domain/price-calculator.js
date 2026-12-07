@@ -8,33 +8,34 @@ export class PriceCalculator {
 
   calculate(quote) {
     const included = quote.items.filter((item) => item.included);
-    const oneTimeSubtotal = this.sumByType(included, CONFIG.ITEM_TYPES.oneTime);
-    const recurringSubtotal = this.sumByType(included, CONFIG.ITEM_TYPES.recurring);
-    const subtotal = oneTimeSubtotal + recurringSubtotal;
+    const subtotal = included.reduce((sum, item) => sum + item.qty * item.price, 0);
     const fallback = this.taxPolicies.get(CONFIG.TAX_POLICY_IDS.none);
     const policy = this.taxPolicies.get(quote.taxPolicyId) || fallback;
     const tax = policy.calculate(subtotal);
     const total = subtotal + tax;
     const withholding = quote.withholdingEnabled ? subtotal * CONFIG.WHT_RATE : 0;
-    const deposit = total * quote.depositPercent / 100;
+    const paymentPercent = quote.paymentStages[0]?.percentage ?? quote.depositPercent;
+    const deposit = Math.round(total * paymentPercent / 100);
+    const roundedTotal = Math.round(total);
     return {
-      oneTimeSubtotal,
-      recurringSubtotal,
       subtotal,
       tax,
       total,
       withholding,
       netPayable: total - withholding,
-      depositPercent: quote.depositPercent,
+      paymentPercent,
       deposit,
-      balance: total - deposit,
+      balance: roundedTotal - deposit,
+      paymentStages: this.calculatePaymentStages(total, quote.paymentStages),
       taxLabel: policy.label,
       taxEnabled: policy.enabled
     };
   }
 
-  sumByType(items, type) {
-    return items.reduce((sum, item) =>
-      item.type === type ? sum + item.qty * item.price : sum, 0);
+  calculatePaymentStages(total, stages) {
+    return stages.map((stage) => ({
+      ...stage,
+      amount: Math.round(total * stage.percentage / 100)
+    }));
   }
 }

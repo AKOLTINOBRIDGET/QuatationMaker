@@ -29,9 +29,9 @@ export class FormView {
       profession: byId("profession"),
       vat: byId("vat-toggle"),
       withholding: byId("withholding-toggle"),
+      acceptance: byId("acceptance-toggle"),
       validUntil: byId("valid-until"),
       balanceDueDate: byId("balance-due-date"),
-      depositPercent: byId("deposit-percent"),
       paymentTerms: byId("payment-terms"),
       timeline: byId("timeline"),
       exclusions: byId("exclusions"),
@@ -41,7 +41,7 @@ export class FormView {
     this.fields = [
       this.business, this.businessPhone, this.businessEmail, this.businessTin,
       this.client, this.clientPhone, this.clientEmail, this.description,
-      this.validUntil, this.balanceDueDate, this.depositPercent, this.paymentTerms, this.timeline,
+      this.validUntil, this.balanceDueDate, this.paymentTerms, this.timeline,
       this.exclusions, this.assumptions, this.termsAndConditions
     ];
   }
@@ -68,13 +68,13 @@ export class FormView {
       profession: this.profession.value,
       validUntil: this.validUntil.value,
       balanceDueDate: this.balanceDueDate.value,
-      depositPercent: Math.min(100, Math.max(0, Number(this.depositPercent.value) || 0)),
       paymentTerms: this.paymentTerms.value.trim(),
       timeline: this.timeline.value.trim(),
       exclusions: this.readList(this.exclusions),
       assumptions: this.readList(this.assumptions),
       termsAndConditions: this.termsAndConditions.value.trim(),
-      withholdingEnabled: this.withholding.checked
+      withholdingEnabled: this.withholding.checked,
+      acceptanceEnabled: this.acceptance.checked
     };
   }
 
@@ -94,9 +94,9 @@ export class FormView {
     this.profession.value = quote.profession;
     this.vat.checked = quote.taxPolicyId !== CONFIG.TAX_POLICY_IDS.none;
     this.withholding.checked = quote.withholdingEnabled;
+    this.acceptance.checked = quote.acceptanceEnabled;
     this.validUntil.value = quote.validUntil;
     this.balanceDueDate.value = quote.balanceDueDate;
-    this.depositPercent.value = String(quote.depositPercent);
     this.paymentTerms.value = quote.paymentTerms;
     this.timeline.value = quote.timeline;
     this.exclusions.value = quote.exclusions.join("\n");
@@ -164,26 +164,7 @@ export class ItemsEditorView {
     ];
     definitions.forEach(([field, label, type]) =>
       fields.append(this.createInput(field, label, type, item[field], index)));
-    fields.append(this.createTypeSelect(item.type, index));
     return fields;
-  }
-
-  createTypeSelect(value, index) {
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Cost frequency");
-    select.dataset.index = index;
-    select.dataset.field = "type";
-    [
-      [CONFIG.ITEM_TYPES.oneTime, "One-time"],
-      [CONFIG.ITEM_TYPES.recurring, "Recurring"]
-    ].forEach(([type, label]) => {
-      const option = document.createElement("option");
-      option.value = type;
-      option.textContent = label;
-      select.append(option);
-    });
-    select.value = value;
-    return select;
   }
 
   createInput(field, label, type, value, index) {
@@ -222,6 +203,9 @@ export class PreviewView {
     this.renderHeader(quote);
     this.renderTotals(totals);
     this.renderItems(quote.items);
+    this.renderPackages(quote.packages);
+    this.renderPaymentStages(totals.paymentStages);
+    this.renderRecurringCosts(quote);
     this.renderTerms(quote);
   }
 
@@ -239,6 +223,7 @@ export class PreviewView {
     byId("preview-number").textContent = quoteNumberLabel(quote.quoteNumber);
     byId("preview-date").textContent = this.formatDate(quote.quoteDate);
     byId("preview-valid-until").textContent = this.formatDate(quote.validUntil);
+    byId("preview-description").textContent = quote.description || "No project description provided.";
     const balanceDate = byId("preview-balance-date");
     balanceDate.textContent = quote.balanceDueDate
       ? `Balance due by ${this.formatDate(quote.balanceDueDate)}`
@@ -254,19 +239,15 @@ export class PreviewView {
     this.renderList("preview-exclusions", quote.exclusions);
     this.renderList("preview-assumptions", quote.assumptions);
     byId("wht-disclaimer").hidden = !quote.withholdingEnabled;
+    byId("preview-acceptance").hidden = !quote.acceptanceEnabled;
   }
 
   renderTotals(totals) {
-    byId("preview-one-time").textContent = formatMoney(totals.oneTimeSubtotal);
-    byId("preview-recurring").textContent = formatMoney(totals.recurringSubtotal);
     byId("preview-subtotal").textContent = formatMoney(totals.subtotal);
     byId("preview-vat").textContent = formatMoney(totals.tax);
     byId("preview-total").textContent = formatMoney(totals.total);
     byId("preview-withholding").textContent = `− ${formatMoney(totals.withholding)}`;
     byId("preview-net-payable").textContent = formatMoney(totals.netPayable);
-    byId("preview-deposit").textContent = formatMoney(totals.deposit);
-    byId("preview-balance").textContent = formatMoney(totals.balance);
-    byId("preview-deposit-label").textContent = `Deposit (${totals.depositPercent}%)`;
     byId("vat-row").firstElementChild.textContent = totals.taxLabel;
     byId("vat-row").hidden = !totals.taxEnabled;
     byId("withholding-row").hidden = !totals.withholding;
@@ -277,24 +258,8 @@ export class PreviewView {
     const tbody = byId("preview-items");
     const included = items.filter((item) => item.included);
     tbody.replaceChildren();
-    [CONFIG.ITEM_TYPES.oneTime, CONFIG.ITEM_TYPES.recurring].forEach((type) => {
-      const group = included.filter((item) => item.type === type);
-      if (!group.length) return;
-      tbody.append(this.createGroupHeading(type));
-      group.forEach((item) => tbody.append(this.createRow(item)));
-    });
+    included.forEach((item) => tbody.append(this.createRow(item)));
     if (!tbody.children.length) this.renderEmptyRow(tbody);
-  }
-
-  createGroupHeading(type) {
-    const row = document.createElement("tr");
-    row.className = "item-group-heading";
-    const cell = this.cell("", type === CONFIG.ITEM_TYPES.recurring
-      ? "Recurring costs (per stated period)"
-      : "One-time costs");
-    cell.colSpan = 5;
-    row.append(cell);
-    return row;
   }
 
   createRow(item) {
@@ -323,6 +288,91 @@ export class PreviewView {
     cell.style.textAlign = "center";
     row.append(cell);
     tbody.append(row);
+  }
+
+  renderPaymentStages(stages) {
+    const root = byId("preview-payment-stages");
+    const percentage = stages.reduce((sum, stage) => sum + stage.percentage, 0);
+    const total = byId("preview-payment-percent-total");
+    total.textContent = `Payment percentages total ${percentage}%`;
+    total.classList.toggle("invalid", Math.abs(percentage - 100) > 0.001);
+    root.replaceChildren(...stages.map((stage) => {
+      const row = document.createElement("div");
+      row.className = "preview-payment-stage";
+      const detail = document.createElement("span");
+      detail.textContent = `${stage.name} · ${stage.percentage}% · ${stage.due}`;
+      const amount = document.createElement("strong");
+      amount.textContent = formatMoney(stage.amount);
+      row.append(detail, amount);
+      return row;
+    }));
+  }
+
+  renderRecurringCosts(quote) {
+    const root = byId("preview-recurring-costs");
+    const costs = quote.recurringCostsEnabled ? quote.recurringCosts : [];
+    root.replaceChildren(...costs.map((cost) => {
+      const row = document.createElement("div");
+      row.className = "recurring-preview-row";
+      const description = document.createElement("span");
+      description.textContent = `${cost.description} · ${this.frequencyLabel(cost)}`;
+      const amount = document.createElement("strong");
+      amount.textContent = formatMoney(cost.amount);
+      row.append(description, amount);
+      return row;
+    }));
+    byId("preview-recurring-section").hidden = costs.length === 0;
+  }
+
+  renderPackages(packages) {
+    const root = byId("preview-packages");
+    const options = packages.enabled ? packages.options : [];
+    root.replaceChildren(...options.map((option) =>
+      this.createPackagePreview(option, option.id === packages.selectedPackageId)));
+    byId("preview-packages-section").hidden = options.length === 0;
+  }
+
+  createPackagePreview(option, selected) {
+    const card = document.createElement("article");
+    card.className = `package-preview-card${selected ? " selected" : ""}`;
+    const heading = document.createElement("div");
+    heading.className = "package-preview-heading";
+    const title = document.createElement("h4");
+    title.textContent = option.name;
+    heading.append(title);
+    if (option.recommended) heading.append(this.badge("Recommended"));
+    if (selected) heading.append(this.badge("Selected"));
+    card.append(heading);
+    const description = document.createElement("p");
+    description.textContent = option.description;
+    card.append(description);
+    if (option.features.length) card.append(this.createFeatureList(option.features));
+    const price = document.createElement("strong");
+    price.className = "package-preview-price";
+    price.textContent = formatMoney(option.price);
+    card.append(price);
+    return card;
+  }
+
+  createFeatureList(features) {
+    const list = document.createElement("ul");
+    features.forEach((feature) => {
+      const item = document.createElement("li");
+      item.textContent = feature;
+      list.append(item);
+    });
+    return list;
+  }
+
+  badge(label) {
+    const badge = document.createElement("span");
+    badge.className = "package-badge";
+    badge.textContent = label;
+    return badge;
+  }
+
+  frequencyLabel(cost) {
+    return cost.frequency === "Custom" ? cost.customFrequency : cost.frequency;
   }
 
   joinContact(values) {
