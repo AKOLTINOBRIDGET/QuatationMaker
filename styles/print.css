@@ -1,0 +1,26 @@
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  body { background: #fff; }
+  .app-shell { max-width: none; padding: 0; }
+  .topbar, .hero, .left-column, .paper-toolbar, .paper-actions, .recent {
+    display: none !important;
+  }
+  .workspace { display: block; }
+  .paper-column { position: static; }
+  .paper {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .paper-header { padding-bottom: 20px; }
+  .quote-table tr { break-inside: avoid; }
+  dialog { display: none !important; }
+}
