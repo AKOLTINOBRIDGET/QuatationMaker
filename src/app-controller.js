@@ -22,6 +22,7 @@ export class AppController {
     this.recent = new RecentListView(byId("recent-list"));
     this.toast = new Toast(byId("generation-status"));
     this.refinementToast = new Toast(byId("refinement-status"));
+    this.budgetFitToast = new Toast(byId("budget-fit-status"));
     this.store.subscribe((quote, options) => this.render(quote, options));
   }
 
@@ -52,6 +53,7 @@ export class AppController {
     this.paymentEditor.renderAmounts(quote);
     this.depositCalculator.render(quote);
     this.preview.render(quote);
+    this.renderBudgetFitSummary(quote);
     this.renderRecent();
   }
 
@@ -106,14 +108,26 @@ export class AppController {
     byId("key-form").addEventListener("submit", (event) => this.saveKey(event));
     byId("clear-key-button").addEventListener("click", () => this.clearKey());
     byId("refine-button").addEventListener("click", () => this.refine());
+    byId("budget-fit-button").addEventListener("click", () => this.fitBudget());
     byId("recent-list").addEventListener("click", (event) => this.handleRecentClick(event));
+    byId("recent-list").addEventListener("change", (event) =>
+      this.handleRecentStatusChange(event));
   }
 
   updateForm() {
+    const current = this.store.getState();
     const taxPolicyId = this.form.vat.checked
       ? CONFIG.TAX_POLICY_IDS.vat
       : CONFIG.TAX_POLICY_IDS.none;
-    const quote = { ...this.store.getState(), ...this.form.readRequest(), taxPolicyId };
+    const request = this.form.readRequest();
+    const scopeChanged = request.description !== current.description ||
+      request.profession !== current.profession;
+    const quote = {
+      ...current,
+      ...request,
+      taxPolicyId,
+      budgetFitSummary: scopeChanged ? "" : current.budgetFitSummary
+    };
     this.form.renderProfessionConsiderations();
     this.store.dispatch(quote, { previewOnly: true });
   }
@@ -129,7 +143,7 @@ export class AppController {
       : input.value;
     const items = quote.items.map((item, itemIndex) =>
       itemIndex === index ? { ...item, [input.dataset.field]: value } : item);
-    this.store.dispatch({ ...quote, items }, { previewOnly: true });
+    this.store.dispatch({ ...quote, items, budgetFitSummary: "" }, { previewOnly: true });
   }
 
   updateIncluded(event) {
@@ -139,7 +153,7 @@ export class AppController {
     const index = Number(input.dataset.index);
     const items = quote.items.map((item, itemIndex) =>
       itemIndex === index ? { ...item, included: input.checked } : item);
-    this.store.dispatch({ ...quote, items }, { previewOnly: true });
+    this.store.dispatch({ ...quote, items, budgetFitSummary: "" }, { previewOnly: true });
   }
 
   toggleRecurringCosts() {
@@ -360,7 +374,11 @@ export class AppController {
 
   addItem() {
     const quote = this.store.getState();
-    this.store.dispatch({ ...quote, items: [...quote.items, new LineItem({ qty: 1 })] });
+    this.store.dispatch({
+      ...quote,
+      items: [...quote.items, new LineItem({ qty: 1 })],
+      budgetFitSummary: ""
+    });
     const inputs = byId("item-list").querySelectorAll('input[data-field="item"]');
     inputs[inputs.length - 1]?.focus();
   }
@@ -370,7 +388,7 @@ export class AppController {
     if (!button) return;
     const quote = this.store.getState();
     const items = quote.items.filter((_, index) => index !== Number(button.dataset.deleteIndex));
-    this.store.dispatch({ ...quote, items });
+    this.store.dispatch({ ...quote, items, budgetFitSummary: "" });
   }
 
   async generate() {
@@ -411,6 +429,41 @@ export class AppController {
     } finally {
       this.setRefining(false);
     }
+  }
+
+  async fitBudget() {
+    const field = byId("budget-fit-amount");
+    const budget = Number(field.value);
+    if (!this.keyStore.has()) {
+      return this.budgetFitToast.show("Add a Gemini API key to fit a quotation to a budget.", "error");
+    }
+    this.setBudgetFitLoading(true);
+    this.budgetFitToast.show("Gemini is adjusting the scope to your budget...");
+    try {
+      await this.service.fitBudget(budget);
+      this.budgetFitToast.show("Budget fit complete. Review the scope changes below.", "success");
+    } catch (error) {
+      this.budgetFitToast.show(error.message, "error");
+    } finally {
+      this.setBudgetFitLoading(false);
+    }
+  }
+
+  setBudgetFitLoading(isLoading) {
+    const button = byId("budget-fit-button");
+    button.disabled = isLoading || !this.keyStore.has();
+    byId("budget-fit-amount").disabled = isLoading;
+    button.replaceChildren();
+    if (isLoading) button.append(this.spinner());
+    button.append(document.createTextNode(
+      isLoading ? " Gemini is fitting the budget..." : "Fit quote to budget"
+    ));
+  }
+
+  renderBudgetFitSummary(quote) {
+    const summary = byId("budget-fit-summary");
+    summary.textContent = quote.budgetFitSummary || "";
+    summary.hidden = !summary.textContent;
   }
 
   setRefining(isLoading) {
@@ -507,6 +560,7 @@ export class AppController {
       ? "Gemini key saved"
       : "Add Gemini API key";
     byId("refine-button").disabled = !hasKey;
+    byId("budget-fit-button").disabled = !hasKey;
     byId("refinement-key-note").hidden = hasKey;
   }
 
@@ -520,6 +574,30 @@ export class AppController {
     if (deleteButton) return this.deleteQuote(deleteButton.dataset.deleteQuoteId);
     const loadButton = event.target.closest("[data-quote-id]");
     if (loadButton) this.loadQuote(loadButton.dataset.quoteId);
+  }
+
+  handleRecentStatusChange(event) {
+    const select = event.target.closest("[data-quote-status-id]");
+    if (!select) return;
+    try {
+      const quote = this.service.updateQuoteStatus(
+        select.dataset.quoteStatusId,
+        select.value
+      );
+      if (this.store.getState().id === quote.id) {
+        this.store.dispatch({ ...this.store.getState(), status: quote.status });
+      } else {
+        this.renderRecent();
+      }
+      this.toast.show(`Quotation marked ${this.statusLabel(quote.status)}.`, "success");
+    } catch (error) {
+      this.renderRecent();
+      this.toast.show(`Could not update quotation status: ${error.message}`, "error");
+    }
+  }
+
+  statusLabel(status) {
+    return status[0].toUpperCase() + status.slice(1);
   }
 
   loadQuote(id) {

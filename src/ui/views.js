@@ -408,7 +408,7 @@ export class RecentListView {
     this.root.replaceChildren();
     byId("recent-count").textContent = `${quotes.length} saved on this device`;
     if (!quotes.length) return this.renderEmpty();
-    quotes.slice(0, CONFIG.MAX_RECENT).forEach((quote) => this.root.append(this.createRow(quote)));
+    quotes.forEach((quote) => this.root.append(this.createRow(quote)));
   }
 
   renderEmpty() {
@@ -426,10 +426,29 @@ export class RecentListView {
     load.className = "recent-load";
     load.dataset.quoteId = quote.id;
     load.textContent = `${quote.clientName || quote.businessName || "Untitled quotation"} · ${quoteNumberLabel(quote.quoteNumber)} · ${formatMoney(quote.total || 0)}`;
+    const status = this.createStatusSelect(quote);
     const remove = document.createElement("button");
     Object.assign(remove, { type: "button", className: "recent-delete", textContent: "Delete" });
     remove.dataset.deleteQuoteId = quote.id;
-    row.append(load, remove);
+    row.append(load, status, remove);
     return row;
+  }
+
+  createStatusSelect(quote) {
+    const select = document.createElement("select");
+    select.className = "recent-status";
+    select.dataset.quoteStatusId = quote.id;
+    select.setAttribute(
+      "aria-label",
+      `Status for ${quote.clientName || quote.businessName || "saved quotation"}`
+    );
+    select.replaceChildren(...Object.values(CONFIG.QUOTE_STATUSES).map((status) => {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status[0].toUpperCase() + status.slice(1);
+      return option;
+    }));
+    select.value = quote.status;
+    return select;
   }
 }

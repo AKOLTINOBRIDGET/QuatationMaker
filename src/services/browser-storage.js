@@ -57,6 +57,18 @@ export class QuoteRepository {
     return saved;
   }
 
+  updateStatus(id, status) {
+    if (!Object.values(CONFIG.QUOTE_STATUSES).includes(status)) {
+      throw new Error("Quotation status is not valid.");
+    }
+    const records = this.getAll();
+    const quote = records.find((record) => record.id === id);
+    if (!quote) throw new Error("Saved quotation not found.");
+    quote.status = status;
+    this.storage.setItem(CONFIG.STORAGE_KEYS.quotations, JSON.stringify(records));
+    return quote;
+  }
+
   delete(id) {
     const records = this.getAll();
     const remaining = records.filter((quote) => quote.id !== id);

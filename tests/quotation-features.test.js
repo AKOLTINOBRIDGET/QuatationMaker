@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { CONFIG } from "../src/config.js";
 import { PriceCalculator } from "../src/domain/price-calculator.js";
 import { Quotation } from "../src/domain/quotation.js";
 import { validatePaymentStages } from "../src/domain/payment-plan.js";
 import { QuoteService } from "../src/services/quote-service.js";
+import { QuoteRepository } from "../src/services/browser-storage.js";
 import {
   QuoteGenerationError, GeminiQuoteGenerator, GeminiResponseAdapter
 } from "../src/services/gemini.js";
@@ -111,6 +113,7 @@ test("normalizes quotations saved before payment, acceptance, and package fields
   assert.equal(quote.recurringCostsEnabled, true);
   assert.equal(quote.acceptanceEnabled, true);
   assert.equal(quote.packages.enabled, false);
+  assert.equal(quote.status, CONFIG.QUOTE_STATUSES.draft);
   assert.equal(quote.recurringCosts[0].frequency, "Monthly");
 });
 
@@ -320,4 +323,141 @@ test("leaves the quote untouched when AI refinement fails", async () => {
 
   await assert.rejects(service.refineQuote("make it cheaper"), /Network error/);
   assert.equal(state, original);
+});
+
+test("adapts structured budget-fit output and explanation", () => {
+  const adapter = new GeminiResponseAdapter();
+  const result = adapter.validateBudgetFit({
+    items: [{
+      item: "Reduced website",
+      desc: "Core pages only",
+      qty: 1,
+      price: 1800000,
+      type: "one-time"
+    }],
+    explanation: "Removed the optional gallery and reduced revisions."
+  });
+
+  assert.equal(result.items[0].price, 1800000);
+  assert.match(result.explanation, /Removed the optional gallery/);
+  assert.throws(() => adapter.validateBudgetFit({
+    items: [],
+    explanation: "No items."
+  }), (error) => error instanceof QuoteGenerationError && error.type === "response");
+});
+
+test("fits within the one-time subtotal budget and reports removed items", async () => {
+  const original = new Quotation({
+    vatEnabled: true,
+    notes: "Terms remain unchanged.",
+    recurringCosts: [{
+      description: "Annual hosting",
+      amount: 150000,
+      frequency: "Annually"
+    }],
+    items: [
+      { item: "Design", desc: "Full design", qty: 1, price: 500000 },
+      { item: "Development", desc: "Full build", qty: 1, price: 2000000 },
+      { item: "Photo gallery", desc: "Optional gallery", qty: 1, price: 700000 }
+    ]
+  });
+  let state = original;
+  const service = new QuoteService({
+    repository: {},
+    store: {
+      getState: () => state,
+      dispatch: (quote) => { state = quote; }
+    },
+    generatorFactory: () => ({
+      fitBudget: async ({ budget, quote }) => {
+        assert.equal(budget, 2000000);
+        assert.equal(quote, original);
+        return {
+          items: [
+            { item: "Design", desc: "Core design", qty: 1, price: 400000 },
+            { item: "Development", desc: "Core build", qty: 1, price: 1500000 }
+          ],
+          explanation: "Removed the optional photo gallery and reduced the design scope."
+        };
+      }
+    }),
+    calculator: new PriceCalculator(policies)
+  });
+
+  const revised = await service.fitBudget("2000000");
+
+  assert.equal(new PriceCalculator(policies).calculate(revised).subtotal, 1900000);
+  assert.equal(revised.taxPolicyId, "vat18");
+  assert.equal(revised.recurringCosts[0].amount, 150000);
+  assert.equal(revised.notes, "Terms remain unchanged.");
+  assert.match(revised.budgetFitSummary, /Photo gallery/);
+  assert.match(revised.budgetFitSummary, /reduced the design scope/);
+  assert.equal(state, revised);
+});
+
+test("rejects an over-budget AI result without changing the quote", async () => {
+  const original = new Quotation({
+    items: [{ item: "Website", desc: "School site", qty: 1, price: 1000000 }]
+  });
+  let state = original;
+  const service = new QuoteService({
+    repository: {},
+    store: {
+      getState: () => state,
+      dispatch: (quote) => { state = quote; }
+    },
+    generatorFactory: () => ({
+      fitBudget: async () => ({
+        items: [{ item: "Website", desc: "School site", qty: 1, price: 1500000 }],
+        explanation: "The scope was reduced."
+      })
+    }),
+    calculator: new PriceCalculator(policies)
+  });
+
+  await assert.rejects(service.fitBudget(1000000), /above the.*budget/);
+  assert.equal(state, original);
+});
+
+test("includes the budget, UGX profession checklist, and explanation contract", () => {
+  const generator = new GeminiQuoteGenerator({
+    keyStore: { get: () => "test-key" },
+    responseAdapter: new GeminiResponseAdapter(),
+    fetchImpl: async () => { throw new Error("Not used in this test."); }
+  });
+  const payload = generator.createBudgetFitPayload({
+    budget: 3000000,
+    quote: new Quotation({
+      profession: "Software Developer",
+      description: "School website",
+      items: [{ item: "Website", desc: "School site", qty: 1, price: 2450000 }]
+    })
+  });
+  const prompt = payload.contents[0].parts[0].text;
+
+  assert.equal(payload.generationConfig.responseSchema.required.includes("explanation"), true);
+  assert.match(prompt, /Client budget: UGX 3000000/);
+  assert.match(prompt, /Domain name and annual hosting/);
+  assert.match(prompt, /name the original items/);
+});
+
+test("persists valid statuses for saved quotations and rejects invalid updates", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value)
+  };
+  const repository = new QuoteRepository(storage);
+  const saved = repository.save({
+    id: "quote-status-test",
+    quoteNumber: 7,
+    items: []
+  });
+
+  for (const status of Object.values(CONFIG.QUOTE_STATUSES)) {
+    assert.equal(repository.updateStatus(saved.id, status).status, status);
+  }
+  assert.equal(repository.getById(saved.id).status, CONFIG.QUOTE_STATUSES.rejected);
+  assert.throws(() => repository.updateStatus(saved.id, "pending"), /not valid/);
+  assert.throws(() => repository.updateStatus("missing-quote", "sent"), /not found/);
 });

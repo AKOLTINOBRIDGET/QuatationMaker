@@ -34,6 +34,7 @@ This is demo-only: for production, route requests through a backend so the key i
 
 - Gemini-generated structured quotation suggestions with UGX prices
 - Gemini refinement of the current items from natural-language instructions, with profession reminders included in the prompt
+- Budget-fit mode that adjusts one-time scope to a UGX cap, verifies the subtotal, and records the removed scope and AI explanation
 - Four-item demo quote for offline walkthroughs
 - Profession-specific reminders for commonly forgotten costs
 - Editable one-time items plus a separate recurring-cost editor with billing frequencies
@@ -44,6 +45,7 @@ This is demo-only: for production, route requests through a backend so the key i
 - Optional 18% VAT and estimated 6% withholding deduction, plus an EFRIS reminder
 - Live A4 preview with business/client contact details and scope terms
 - Local quotation history with incremental `QUO-001`, `QUO-002` references
+- Saved-quote status tracking: Draft, Sent, Accepted, or Rejected
 - Request timeout, JSON validation, and actionable API error messages
 
 Recurring charges are shown separately and excluded from the one-time quotation total. Package prices are alternatives and excluded from that total; the selected package is highlighted only. Withholding is an estimate, not tax advice; confirm applicability and the calculation base with the client or a tax adviser. Currency selection, invoice conversion, and sharing/export options are not part of this version.

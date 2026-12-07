@@ -316,11 +316,23 @@
             </div>
             <div class="field">
               <label for="refinement-instruction">What should change?</label>
-              <textarea id="refinement-instruction" rows="2" maxlength="500" placeholder="e.g. Make it cheaper, add annual maintenance, or keep the one-time total under UGX 3,000,000"></textarea>
+              <textarea id="refinement-instruction" rows="2" maxlength="500" placeholder="e.g. Make it cheaper or add annual maintenance"></textarea>
             </div>
             <p class="refinement-key-note" id="refinement-key-note">Add a Gemini API key to use AI refinement. Your current quotation stays unchanged without a key.</p>
             <button class="primary-button refine-button" id="refine-button" type="button" disabled>Refine with AI</button>
             <p class="status-message" id="refinement-status" role="status" aria-live="polite"></p>
+            <div class="budget-fit-section">
+              <h3>Budget-fit mode</h3>
+              <p>Gemini adjusts the included scope and prices to fit your client's budget.</p>
+              <div class="field">
+                <label for="budget-fit-amount">Client's budget (UGX)</label>
+                <input id="budget-fit-amount" type="number" min="1" step="1000" inputmode="numeric" placeholder="e.g. 3000000">
+              </div>
+              <p class="budget-fit-help">Applies to the one-time subtotal before VAT. Recurring costs stay separate and unchanged.</p>
+              <button class="primary-button budget-fit-button" id="budget-fit-button" type="button" disabled>Fit quote to budget</button>
+              <p class="status-message" id="budget-fit-status" role="status" aria-live="polite"></p>
+              <div class="budget-fit-summary" id="budget-fit-summary" role="status" aria-live="polite" hidden></div>
+            </div>
           </section>
           <div class="paper-actions">
             <button class="primary-button" id="print-button" type="button">Print / Save as PDF</button>
@@ -332,7 +344,7 @@
 
       <section class="card recent" aria-labelledby="recent-heading">
         <div class="recent-heading">
-          <h2 id="recent-heading">Recent quotations</h2>
+          <h2 id="recent-heading">Saved quotations</h2>
           <span id="recent-count">Saved on this device</span>
         </div>
         <div class="recent-list" id="recent-list"></div>

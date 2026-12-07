@@ -12,7 +12,9 @@ const DEFAULT_QUOTE = Object.freeze({
   description: "",
   profession: CONFIG.PROFESSIONS[0],
   quoteNumber: CONFIG.FIRST_QUOTE_NUMBER,
+  status: CONFIG.QUOTE_STATUSES.draft,
   notes: CONFIG.DEFAULT_NOTES,
+  budgetFitSummary: "",
   validityDays: CONFIG.DEFAULT_VALIDITY_DAYS,
   depositPercent: CONFIG.DEFAULT_DEPOSIT_PERCENT,
   paymentArrangement: CONFIG.PAYMENT_ARRANGEMENTS.depositBalance,
@@ -120,6 +122,7 @@ export class Quotation {
     this.normalizeDates(data);
     this.normalizeLists(data);
     this.normalizeQuoteNumber();
+    this.normalizeStatus();
     this.vatEnabled = this.taxPolicyId !== CONFIG.TAX_POLICY_IDS.none;
   }
 
@@ -217,5 +220,11 @@ export class Quotation {
       CONFIG.FIRST_QUOTE_NUMBER,
       Number(this.quoteNumber) || CONFIG.FIRST_QUOTE_NUMBER
     );
+  }
+
+  normalizeStatus() {
+    this.status = Object.values(CONFIG.QUOTE_STATUSES).includes(this.status)
+      ? this.status
+      : CONFIG.QUOTE_STATUSES.draft;
   }
 }

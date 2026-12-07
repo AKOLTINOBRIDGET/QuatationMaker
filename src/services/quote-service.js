@@ -1,5 +1,6 @@
 import { CONFIG } from "../config.js";
 import { createDepositStages, dateAfterDays, Quotation } from "../domain/quotation.js";
+import { formatMoney } from "../domain/format.js";
 import { validatePaymentStages } from "../domain/payment-plan.js";
 
 /** Facade for quote generation, persistence, and history lookup. */
@@ -14,6 +15,7 @@ export class QuoteService {
     const quote = new Quotation({
       ...current,
       ...request,
+      budgetFitSummary: "",
       items: generated.items,
       recurringCosts: generated.recurringCosts,
       recurringCostsEnabled: generated.recurringCosts.length > 0,
@@ -40,6 +42,7 @@ export class QuoteService {
     const revised = await this.generatorFactory().refine({ instruction: request, quote: current });
     const quote = new Quotation({
       ...current,
+      budgetFitSummary: "",
       items: this.preserveItemInclusion(revised.items, current.items),
       recurringCosts: revised.recurringCosts,
       recurringCostsEnabled: revised.recurringCosts.length > 0,
@@ -47,6 +50,46 @@ export class QuoteService {
     });
     this.store.dispatch(quote);
     return quote;
+  }
+
+  async fitBudget(budgetValue) {
+    const budget = this.validateBudget(budgetValue);
+    const current = this.store.getState();
+    const result = await this.generatorFactory().fitBudget({ budget, quote: current });
+    const items = this.preserveItemInclusion(result.items, current.items);
+    const revised = new Quotation({ ...current, items });
+    const subtotal = this.calculator.calculate(revised).subtotal;
+    if (subtotal > budget) {
+      throw new Error(
+        `Gemini returned a ${formatMoney(subtotal)} subtotal, above the ${formatMoney(budget)} budget. The quote is unchanged.`
+      );
+    }
+    const quote = new Quotation({
+      ...revised,
+      budgetFitSummary: this.createBudgetFitSummary(
+        current.items, items, result.explanation, budget
+      )
+    });
+    this.store.dispatch(quote);
+    return quote;
+  }
+
+  validateBudget(budgetValue) {
+    const budget = Number(budgetValue);
+    if (!Number.isSafeInteger(budget) || budget <= 0) {
+      throw new Error("Enter a whole-number UGX budget greater than zero.");
+    }
+    return budget;
+  }
+
+  createBudgetFitSummary(currentItems, revisedItems, explanation, budget) {
+    const revisedNames = new Set(revisedItems.map((item) => item.item.trim().toLowerCase()));
+    const removed = currentItems.filter((item) =>
+      item.included && !revisedNames.has(item.item.trim().toLowerCase()));
+    const removedText = removed.length
+      ? `Removed from scope: ${removed.map((item) => item.item).join(", ")}. `
+      : "No included line items were removed. ";
+    return `Target budget: ${formatMoney(budget)}. ${removedText}Gemini's explanation: ${explanation.trim()}`;
   }
 
   validateRefinementInstruction(instruction) {
@@ -120,5 +163,9 @@ export class QuoteService {
 
   deleteQuote(id) {
     return this.repository.delete(id);
+  }
+
+  updateQuoteStatus(id, status) {
+    return this.repository.updateStatus(id, status);
   }
 }

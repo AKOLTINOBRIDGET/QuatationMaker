@@ -8,7 +8,6 @@ export const CONFIG = Object.freeze({
   MAX_VALIDITY_DAYS: 90,
   MIN_ITEMS: 4,
   MAX_ITEMS: 6,
-  MAX_RECENT: 5,
   MAX_ITEM_NAME_CHARS: 100,
   MAX_DESCRIPTION_CHARS: 300,
   MAX_NOTES_CHARS: 1000,
@@ -38,6 +37,12 @@ export const CONFIG = Object.freeze({
     depositBalance: "deposit-balance",
     milestones: "milestones",
     custom: "custom"
+  }),
+  QUOTE_STATUSES: Object.freeze({
+    draft: "draft",
+    sent: "sent",
+    accepted: "accepted",
+    rejected: "rejected"
   }),
   PAYMENT_PRESETS: Object.freeze({
     upfront: Object.freeze([
@@ -173,6 +178,15 @@ export const REFINEMENT_SCHEMA = Object.freeze({
     }),
     recurringCosts: RESPONSE_SCHEMA.properties.recurringCosts,
     notes: { type: "STRING" }
+  }
+});
+
+export const BUDGET_FIT_SCHEMA = Object.freeze({
+  type: "OBJECT",
+  required: ["items", "explanation"],
+  properties: {
+    items: REFINEMENT_SCHEMA.properties.items,
+    explanation: { type: "STRING" }
   }
 });
 
